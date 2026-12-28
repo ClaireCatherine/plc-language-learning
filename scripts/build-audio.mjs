@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import vm from "node:vm";
 import { spawnSync } from "node:child_process";
@@ -44,7 +45,7 @@ function collect(language, texts) {
   for (const [example] of guide.gender.examples) add(example);
   for (const row of guide.cases) add(language === "hu" ? row[3] : row[4]);
   for (const verb of guide.verbs) for (const [, form] of verb.rows) add(form);
-  for (const [, , answer] of guide.drills) add(answer);
+  for (const [, , answer, , audioText] of guide.drills) { add(answer); add(audioText); }
   for (const lesson of guide.lessons) {
     for (const [example] of lesson.examples) add(example);
     for (const [, answer] of lesson.exercises) add(answer);
@@ -78,6 +79,7 @@ function parseWave(buffer) {
 
 const audioDirectory = path.join(root, "audio");
 fs.mkdirSync(audioDirectory, { recursive: true });
+const temporaryDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "plc-audio-"));
 for (const language of Object.keys(languages)) {
   const phrases = [];
   collect(language, phrases);
@@ -101,7 +103,7 @@ for (const language of Object.keys(languages)) {
     segments.push([key, [Number(start.toFixed(3)), Number(end.toFixed(3))]]);
   }
 
-  const wavPath = path.join("/tmp", `plc-${language}.wav`);
+  const wavPath = path.join(temporaryDirectory, `${language}.wav`);
   const mp3Path = path.join(audioDirectory, `${language}.mp3`);
   const pcm = Buffer.concat(parts);
   const wav = Buffer.alloc(44 + pcm.length);
@@ -125,6 +127,7 @@ for (const language of Object.keys(languages)) {
   audioIndex[language] = Object.fromEntries(segments);
   console.log(`${language}: ${phrases.length} clips -> ${path.relative(root, mp3Path)} (${(fs.statSync(mp3Path).size / 1024).toFixed(0)} KB)`);
 }
+fs.rmdirSync(temporaryDirectory);
 
 fs.writeFileSync(
   path.join(root, "audio-index.js"),

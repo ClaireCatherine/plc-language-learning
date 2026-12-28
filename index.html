@@ -142,6 +142,11 @@ function completed(lang, index) { return Boolean(progress[lang]?.[index]); }
 function saveProgress() { try { localStorage.setItem("plc-progress", JSON.stringify(progress)); } catch (_) { storageAvailable = false; } }
 function escapeHTML(text) { const el = document.createElement("span"); el.textContent = text; return el.innerHTML; }
 function normalize(text) { return text.normalize("NFC").trim().toLocaleLowerCase().replace(/[.!?]+$/g, "").trim().replace(/\s+/g," "); }
+function answerMatches(input, answer) {
+  const plain = answer.replace(/\s*\([^)]*\)/g, "").split(/\s+·\s+/)[0].trim();
+  const options = [answer, plain, ...plain.split(/\s*\/\s*/)];
+  return options.some(option => normalize(input) === normalize(option));
+}
 function renderHome() {
   const course = courses[language], lessons=lessonsFor(language);
   $("global-language").value = language;
@@ -256,7 +261,7 @@ function renderHubQuestion() {
   hubFirstTry=true;hubAnswered=false;
   const input=$("hub-answer");
   box.querySelectorAll("[data-hub-key]").forEach(button=>button.onclick=()=>{const start=input.selectionStart,end=input.selectionEnd;input.setRangeText(button.dataset.hubKey,start,end,"end");input.focus();});
-  $("hub-form").onsubmit=event=>{event.preventDefault();if(hubAnswered){hubIndex++;renderHubQuestion();return;}if(!input.value.trim()){$("hub-feedback").textContent="Type an answer first, or choose Show answer.";$("hub-feedback").className="feedback bad";return;}if(normalize(input.value)===normalize(item.answer)){if(hubFirstTry)hubCorrect++;finishHubAnswer(true);}else{hubFirstTry=false;$("hub-feedback").textContent="Not quite yet — try again, or reveal the answer.";$("hub-feedback").className="feedback bad";}};
+  $("hub-form").onsubmit=event=>{event.preventDefault();if(hubAnswered){hubIndex++;renderHubQuestion();return;}if(!input.value.trim()){$("hub-feedback").textContent="Type an answer first, or choose Show answer.";$("hub-feedback").className="feedback bad";return;}if(answerMatches(input.value,item.answer)){if(hubFirstTry)hubCorrect++;finishHubAnswer(true);}else{hubFirstTry=false;$("hub-feedback").textContent="Not quite yet — try again, or reveal the answer.";$("hub-feedback").className="feedback bad";}};
   $("hub-reveal").onclick=()=>{hubFirstTry=false;finishHubAnswer(false);};
   $("hub-listen").onclick=()=>playAudio(item.audioText||item.answer,"hub-audio-status");
   if(item.audioText)$("hub-prompt-audio").onclick=()=>playAudio(item.audioText,"hub-audio-status");
@@ -344,7 +349,7 @@ function renderQuestion() {
   practice.innerHTML=`<div class="practice-top"><h2>One question at a time</h2><span>${questionIndex+1} of ${activeLessonQuestions.length}</span></div><div class="bar"><span style="width:${questionIndex/activeLessonQuestions.length*100}%"></span></div><div class="question-label">${escapeHTML(direction)}</div><div class="question-prompt"><p class="question">${escapeHTML(prompt)}</p>${item.audioText?'<button type="button" class="question-audio" id="lesson-prompt-audio" aria-label="Listen to pronunciation">▶ Listen</button>':""}</div><p class="audio-status" id="question-audio-status" aria-live="polite"></p><div class="question-note">${item.type==="gender"?"Type masculine, feminine, neuter, or no.":item.type==="conjugation"?"Type the requested verb form. Check the person, tense, and (where relevant) gender.":item.type==="case"?"Type the complete noun form, including its case ending.":"Accents and vowel length matter. Capitalization and final punctuation don't."}</div><form id="answer-form"><label class="hidden" for="answer">Your answer</label><input id="answer" class="answer" autocomplete="off" placeholder="${item.type==="gender"?"Type the grammatical gender...":"Type your answer here..."}" autofocus>${keys.length?`<div class="keys" aria-label="Special characters">${keys.map(k=>`<button type="button" data-key="${k}" aria-label="Insert ${k}">${k}</button>`).join("")}</div>`:""}<div class="actions"><button type="submit" class="primary" id="check">Check answer →</button><button type="button" class="secondary" id="reveal">Show answer</button><button type="button" class="secondary hidden" id="listen-answer">▶ Listen</button></div><p class="feedback" id="feedback" role="status" aria-live="polite"></p></form>`;
   const input=$("answer");
   practice.querySelectorAll("[data-key]").forEach(b=>b.onclick=()=>{const start=input.selectionStart,end=input.selectionEnd;input.setRangeText(b.dataset.key,start,end,"end");input.focus();});
-  $("answer-form").onsubmit=e=>{e.preventDefault();if(answered){questionIndex++;renderQuestion();return;}if(!input.value.trim()){$("feedback").textContent="Type an answer first, or choose Show answer.";$("feedback").className="feedback bad";return;}if(normalize(input.value)===normalize(item.answer)){if(firstTry)correct++;finishAnswer(true);}else{firstTry=false;$("feedback").textContent="Not quite yet — try again, or reveal the answer.";$("feedback").className="feedback bad";}};
+  $("answer-form").onsubmit=e=>{e.preventDefault();if(answered){questionIndex++;renderQuestion();return;}if(!input.value.trim()){$("feedback").textContent="Type an answer first, or choose Show answer.";$("feedback").className="feedback bad";return;}if(answerMatches(input.value,item.answer)){if(firstTry)correct++;finishAnswer(true);}else{firstTry=false;$("feedback").textContent="Not quite yet — try again, or reveal the answer.";$("feedback").className="feedback bad";}};
   $("reveal").onclick=()=>{firstTry=false;finishAnswer(false);};
   $("listen-answer").onclick=()=>playAudio(item.audioText||item.answer,"question-audio-status");
   if(item.audioText)$("lesson-prompt-audio").onclick=()=>playAudio(item.audioText,"question-audio-status");

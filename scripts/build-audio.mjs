@@ -1,0 +1,132 @@
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const page = fs.readFileSync(path.join(root, "index.html"), "utf8");
+const courseMatch = page.match(/const courses = (\{[\s\S]*?\n\});\nconst \$ =/);
+if (!courseMatch) throw new Error("Could not read course lessons from index.html");
+
+const context = { window: {} };
+vm.runInNewContext(fs.readFileSync(path.join(root, "vocabulary.js"), "utf8"), context);
+vm.runInNewContext(fs.readFileSync(path.join(root, "grammar.js"), "utf8"), context);
+const courses = vm.runInNewContext(`(${courseMatch[1]})`);
+const languages = { pl: "pl", hu: "hu", lt: "lt" };
+const audioIndex = {};
+
+function normalize(text) {
+  return text.normalize("NFC").trim().toLocaleLowerCase().replace(/[.!?]+$/g, "").replace(/\s+/g, " ");
+}
+
+function spoken(text) {
+  return text.replace(/ → | \/ /g, ", ").trim();
+}
+
+function collect(language, texts) {
+  const unique = new Map();
+  const add = value => {
+    if (typeof value !== "string" || !value.trim()) return;
+    const text = spoken(value);
+    const key = normalize(value);
+    if (!unique.has(key)) unique.set(key, text);
+  };
+  const column = { pl: 2, hu: 3, lt: 4 }[language];
+
+  for (const entry of context.window.PLC_VOCABULARY) add(entry[column]);
+  for (const lesson of courses[language].lessons) {
+    for (const [example] of lesson.examples) add(example);
+    for (const [, answer] of lesson.exercises) add(answer);
+  }
+
+  const guide = context.window.PLC_GRAMMAR[language];
+  for (const [example] of guide.gender.examples) add(example);
+  for (const row of guide.cases) add(language === "hu" ? row[3] : row[4]);
+  for (const verb of guide.verbs) for (const [, form] of verb.rows) add(form);
+  for (const [, , answer] of guide.drills) add(answer);
+  for (const lesson of guide.lessons) {
+    for (const [example] of lesson.examples) add(example);
+    for (const [, answer] of lesson.exercises) add(answer);
+  }
+
+  for (const [key, text] of unique) texts.push([key, text]);
+}
+
+function run(command, args, options = {}) {
+  const result = spawnSync(command, args, { ...options, maxBuffer: 16 * 1024 * 1024 });
+  if (result.error) throw result.error;
+  if (result.status !== 0) throw new Error(`${command} failed: ${result.stderr?.toString() || result.status}`);
+  return result;
+}
+
+function parseWave(buffer) {
+  if (buffer.toString("ascii", 0, 4) !== "RIFF" || buffer.toString("ascii", 8, 12) !== "WAVE") {
+    throw new Error("Speech synthesizer did not return a WAV file");
+  }
+  let offset = 12, format;
+  while (offset + 8 <= buffer.length) {
+    const name = buffer.toString("ascii", offset, offset + 4);
+    const length = buffer.readUInt32LE(offset + 4);
+    const start = offset + 8;
+    if (name === "fmt ") format = { channels: buffer.readUInt16LE(start + 2), rate: buffer.readUInt32LE(start + 4), bits: buffer.readUInt16LE(start + 14) };
+    if (name === "data") return { format, pcm: buffer.subarray(start, start + length) };
+    offset = start + length + (length % 2);
+  }
+  throw new Error("WAV is missing an audio data chunk");
+}
+
+const audioDirectory = path.join(root, "audio");
+fs.mkdirSync(audioDirectory, { recursive: true });
+for (const language of Object.keys(languages)) {
+  const phrases = [];
+  collect(language, phrases);
+  const segments = [];
+  let format, offset = 0;
+  const silenceFrames = 2205;
+  const silence = Buffer.alloc(silenceFrames * 2);
+  const parts = [];
+
+  for (const [key, text] of phrases) {
+    const result = run("espeak-ng", ["-v", languages[language], "-s", "135", "-z", "--stdout", text]);
+    const sample = parseWave(result.stdout);
+    if (!format) format = sample.format;
+    if (sample.format.rate !== format.rate || sample.format.channels !== 1 || sample.format.bits !== 16) {
+      throw new Error(`Unexpected WAV format for ${language}: ${JSON.stringify(sample.format)}`);
+    }
+    const start = offset / (format.rate * format.channels * format.bits / 8);
+    parts.push(sample.pcm, silence);
+    offset += sample.pcm.length + silence.length;
+    const end = offset / (format.rate * format.channels * format.bits / 8);
+    segments.push([key, [Number(start.toFixed(3)), Number(end.toFixed(3))]]);
+  }
+
+  const wavPath = path.join("/tmp", `plc-${language}.wav`);
+  const mp3Path = path.join(audioDirectory, `${language}.mp3`);
+  const pcm = Buffer.concat(parts);
+  const wav = Buffer.alloc(44 + pcm.length);
+  wav.write("RIFF", 0);
+  wav.writeUInt32LE(wav.length - 8, 4);
+  wav.write("WAVEfmt ", 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(format.channels, 22);
+  wav.writeUInt32LE(format.rate, 24);
+  wav.writeUInt32LE(format.rate * format.channels * format.bits / 8, 28);
+  wav.writeUInt16LE(format.channels * format.bits / 8, 32);
+  wav.writeUInt16LE(format.bits, 34);
+  wav.write("data", 36);
+  wav.writeUInt32LE(pcm.length, 40);
+  pcm.copy(wav, 44);
+  fs.writeFileSync(wavPath, wav);
+  run("lame", ["--silent", "-b", "48", "-m", "m", wavPath, mp3Path]);
+  fs.unlinkSync(wavPath);
+
+  audioIndex[language] = Object.fromEntries(segments);
+  console.log(`${language}: ${phrases.length} clips -> ${path.relative(root, mp3Path)} (${(fs.statSync(mp3Path).size / 1024).toFixed(0)} KB)`);
+}
+
+fs.writeFileSync(
+  path.join(root, "audio-index.js"),
+  `window.PLC_AUDIO_INDEX = ${JSON.stringify(audioIndex)};\n`
+);

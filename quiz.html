@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PLC quick lesson</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8f6ff;color:#302c46;font:17px system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding:16px}
+header{display:flex;gap:12px;align-items:center}header a{font-size:24px;color:inherit;text-decoration:none}
+progress{flex:1;min-width:0;height:12px;accent-color:#6654be}
+h1{font:600 26px Georgia,serif}
+button,input,select{font:inherit;color:inherit;border:2px solid #dfd6f4;border-radius:14px;background:#fff;padding:10px 14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid button{min-height:140px}.grid b{display:block;font-size:56px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}#line{min-height:64px;border-bottom:2px solid #dfd6f4}
+[aria-pressed=true]{border-color:#6654be;background:#eee9ff}
+input{width:100%}
+#go{width:100%;background:#6654be;color:#fff;border:0;font-weight:700}#go:disabled{opacity:.35}
+.good{color:#2f7a4a}.bad{color:#b0483d}
+</style>
+</head>
+<body>
+<main>
+<header><a href="index.html" aria-label="Close">✕</a><progress id="bar" value="0" max="12"></progress><select id="lang" aria-label="Language"><option value="pl">🇵🇱</option><option value="hu">🇭🇺</option><option value="lt">🇱🇹</option></select></header>
+<div id="q"></div>
+<p id="msg" role="status"></p>
+<button id="go">Check</button>
+</main>
+<script src="vocabulary.js"></script>
+<script src="audio-index.js"></script>
+<script>
+// English, picture, verb, Polish, PL object, Hungarian, HU object, Lithuanian, LT object
+const WORDS=[
+["bread","🍞","eating","chleb","chleb","kenyér","kenyeret","duona","duoną"],
+["apple","🍎","eating","jabłko","jabłko","alma","almát","obuolys","obuolį"],
+["cheese","🧀","eating","ser","ser","sajt","sajtot","sūris","sūrį"],
+["rice","🍚","eating","ryż","ryż","rizs","rizst","ryžiai","ryžius"],
+["water","💧","drinking","woda","wodę","víz","vizet","vanduo","vandenį"],
+["milk","🥛","drinking","mleko","mleko","tej","tejet","pienas","pieną"],
+["coffee","☕","drinking","kawa","kawę","kávé","kávét","kava","kavą"],
+["juice","🧃","drinking","sok","sok","lé","levet","sultys","sultis"]
+];
+// More picture words, taken from vocabulary.js
+const PICS=Object.fromEntries("horse:🐴 cow:🐮 pig:🐷 sheep:🐑 goat:🐐 rabbit:🐰 mouse:🐭 bear:🐻 wolf:🐺 fox:🦊 butterfly:🦋 bee:🐝 ant:🐜 duck:🦆 chicken:🐔 frog:🐸 spider:🕷️ snake:🐍 deer:🦌 egg:🥚 potato:🥔 soup:🍲 meat:🥩 fish:🐟 tea:🍵 bed:🛏️ door:🚪 key:🔑 chair:🪑 car:🚗 bus:🚌 train:🚆 sun:☀️ rain:🌧️ snow:❄️ tree:🌳 flower:🌸 moon:🌙 star:⭐ fire:🔥 book:📖 phone:📱 banana:🍌 tomato:🍅 carrot:🥕 lemon:🍋 pear:🍐 cake:🍰 shoe:👟 dress:👗 shirt:👕 bicycle:🚲 airplane:✈️ boat:⛵".split(" ").map(x=>x.split(":")));
+(window.PLC_VOCABULARY||[]).forEach(([,en,pl,hu,lt])=>{if(PICS[en])WORDS.push([en,PICS[en],"",pl,"",hu,"",lt,""])});
+const PEOPLE=[["girl","Dziewczynka","Egy lány","Mergaitė"],["boy","Chłopiec","Egy fiú","Berniukas"],["woman","Kobieta","Egy nő","Moteris"],["man","Mężczyzna","Egy férfi","Vyras"]];
+const L={pl:{name:"Polish",w:3,p:1,v:["je","pije"],keys:"ąćęłńóśźż",loc:"pl-PL"},hu:{name:"Hungarian",w:5,p:2,v:["eszik","iszik"],keys:"áéíóöőúüű",loc:"hu-HU"},lt:{name:"Lithuanian",w:7,p:3,v:["valgo","geria"],keys:"ąčęėįšųūž",loc:"lt-LT"}};
+const $=id=>document.getElementById(id);
+const all=s=>document.querySelectorAll(s);
+const norm=t=>t.normalize("NFC").toLocaleLowerCase().replace(/[.!?,]/g,"").trim().replace(/\s+/g," ");
+const mix=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+let lang="pl",words,step,retry,q,check,done;
+try{lang=localStorage.getItem("plc-language")||"pl"}catch{}
+if(!L[lang])lang="pl";
+
+function say(text){
+  const c=window.PLC_AUDIO_INDEX?.[lang]?.[norm(text)];
+  if(c)new Audio(`audio/${lang}.mp3?v=${window.PLC_AUDIO_VERSION}#t=${c[0]},${c[1]-.05}`).play().catch(()=>{});
+  else if(window.speechSynthesis){
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);u.lang=L[lang].loc;speechSynthesis.speak(u);
+  }
+}
+function pick(){
+  const word=q.w[L[lang].w];let chosen;
+  const cards=mix([q.w,...mix(WORDS.filter(x=>x!==q.w)).slice(0,3)]);
+  $("q").innerHTML=`<h1>${q.type?"What do you hear?":"Select the correct picture"}</h1><p><button id="say">🔊 ${q.type?"Play again":word}</button></p><div class="grid">${cards.map(x=>`<button data-a="${x[0]}" aria-pressed="false"><b>${x[1]}</b>${x[0]}</button>`).join("")}</div>`;
+  $("say").onclick=()=>say(word);say(word);
+  all("[data-a]").forEach(b=>b.onclick=()=>{if(done)return;all("[data-a]").forEach(o=>o.setAttribute("aria-pressed",o===b));chosen=b.dataset.a;$("go").disabled=false});
+  check=()=>[chosen===q.w[0],q.w[0]];
+}
+function bank(){
+  const c=L[lang],[en,,verb]=q.w,v=c.v[+(verb==="drinking")],who=q.p[c.p];
+  const text=lang==="hu"?`${who} ${q.w[6]} ${v}.`:`${who} ${v} ${q.w[c.w+1]}.`;
+  const answer=`A ${q.p[0]} is ${verb} ${en==="apple"?"an ":""}${en}`;
+  const tiles=mix([...answer.split(" "),...mix(WORDS.filter(x=>x!==q.w)).slice(0,2).map(x=>x[0])]);
+  $("q").innerHTML=`<h1>Translate this sentence</h1><p><button id="say">🔊 ${text}</button></p><div class="row" id="line"></div><div class="row" id="tiles">${tiles.map(t=>`<button>${t}</button>`).join("")}</div>`;
+  $("say").onclick=()=>say(text);
+  [...$("tiles").children].forEach(b=>b.onclick=()=>{
+    if(done)return;
+    (b.parentElement.id==="tiles"?$("line"):$("tiles")).append(b);
+    $("go").disabled=!$("line").children.length;
+  });
+  check=()=>[norm([...$("line").children].map(b=>b.textContent).join(" "))===norm(answer),answer];
+}
+function type(){
+  const c=L[lang],word=q.w[c.w];
+  $("q").innerHTML=`<h1>Type it in ${c.name}</h1><p>${q.w[1]} ${q.w[0]}</p><input id="in" autocomplete="off" autocapitalize="off" aria-label="Your answer"><div class="row">${[...c.keys].map(k=>`<button data-k>${k}</button>`).join("")}</div>`;
+  const i=$("in");
+  i.oninput=()=>$("go").disabled=!i.value.trim();
+  i.onkeydown=e=>{if(e.key==="Enter")$("go").click()};
+  all("[data-k]").forEach(b=>b.onclick=()=>{if(done)return;i.setRangeText(b.textContent,i.selectionStart,i.selectionEnd,"end");i.focus();i.oninput()});
+  const bare=t=>norm(t).normalize("NFD").replace(/\p{M}/gu,"");
+  check=()=>[norm(i.value)===norm(word),word,bare(i.value)===bare(word)];
+}
+// Each question is built only when you reach it
+function next(){
+  done=false;$("msg").textContent="";$("go").textContent="Check";$("go").disabled=true;
+  $("bar").value=step;
+  q=step<12?{type:step%3,w:words[Math.floor(step/3)],p:PEOPLE[Math.random()*4|0]}:retry.shift();
+  if(!q){const learned=[...new Set([...seen(),...words.map(w=>w[0])])];try{localStorage.setItem(seenKey(),JSON.stringify(learned))}catch{}$("q").innerHTML=`<h1>Lesson complete 🌿</h1><p>Words practised: ${learned.length} of ${WORDS.length}</p>`;$("go").textContent="New lesson";$("go").disabled=false;check=null;return}
+  step++;
+  [pick,q.w[2]?bank:pick,type][q.type]();
+}
+const seenKey=()=>"plc-quiz-seen-"+lang;
+function seen(){try{return JSON.parse(localStorage.getItem(seenKey()))||[]}catch{return[]}}
+// New words come first
+function start(){const old=seen();words=mix(WORDS).sort((a,b)=>old.includes(a[0])-old.includes(b[0])).slice(0,4);step=0;retry=[];next()}
+$("go").onclick=()=>{
+  if(!check)return start();
+  if(done)return next();
+  const [ok,answer,close]=check();done=true;
+  $("msg").textContent=ok?"Correct!":close?`Almost! Watch the accents: ${answer}`:`Answer: ${answer}`;$("msg").className=ok?"good":"bad";
+  if(!ok)retry.push(q);
+  $("go").textContent="Continue";
+};
+$("lang").value=lang;
+$("lang").onchange=e=>{lang=e.target.value;try{localStorage.setItem("plc-language",lang)}catch{}start()};
+start();
+</script>
+</body>
+</html>

@@ -4,6 +4,7 @@ import path from "node:path";
 import vm from "node:vm";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { synthesize } from "./azure-speech.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const page = fs.readFileSync(path.join(root, "index.html"), "utf8");
@@ -15,8 +16,12 @@ vm.runInNewContext(fs.readFileSync(path.join(root, "vocabulary.js"), "utf8"), co
 vm.runInNewContext(fs.readFileSync(path.join(root, "vocabulary-extra.js"), "utf8"), context);
 vm.runInNewContext(fs.readFileSync(path.join(root, "grammar.js"), "utf8"), context);
 const courses = vm.runInNewContext(`(${courseMatch[1]})`);
-const languages = { pl: "pl", hu: "hu", lt: "lt" };
+const languages = ["pl", "hu", "lt"];
 const audioIndex = {};
+const credentials = { key: process.env.AZURE_SPEECH_KEY, region: process.env.AZURE_SPEECH_REGION };
+if (!credentials.key || !credentials.region || !/^[a-z0-9-]+$/.test(credentials.region)) {
+  throw new Error("Set AZURE_SPEECH_KEY and a valid AZURE_SPEECH_REGION.");
+}
 
 function normalize(text) {
   return text.normalize("NFC").trim().toLocaleLowerCase().replace(/[.!?]+$/g, "").replace(/\s+/g, " ");
@@ -77,8 +82,15 @@ function parseWave(buffer) {
     const name = buffer.toString("ascii", offset, offset + 4);
     const length = buffer.readUInt32LE(offset + 4);
     const start = offset + 8;
-    if (name === "fmt ") format = { channels: buffer.readUInt16LE(start + 2), rate: buffer.readUInt32LE(start + 4), bits: buffer.readUInt16LE(start + 14) };
-    if (name === "data") return { format, pcm: buffer.subarray(start, start + length) };
+    if (start + length > buffer.length) throw new Error("Speech synthesizer returned a truncated WAV file");
+    if (name === "fmt ") {
+      if (length < 16 || buffer.readUInt16LE(start) !== 1) throw new Error("Speech synthesizer returned a non-PCM WAV file");
+      format = { channels: buffer.readUInt16LE(start + 2), rate: buffer.readUInt32LE(start + 4), bits: buffer.readUInt16LE(start + 14) };
+    }
+    if (name === "data") {
+      if (!format || !length) throw new Error("WAV is missing a format or audio data");
+      return { format, pcm: buffer.subarray(start, start + length) };
+    }
     offset = start + length + (length % 2);
   }
   throw new Error("WAV is missing an audio data chunk");
@@ -86,21 +98,22 @@ function parseWave(buffer) {
 
 const audioDirectory = path.join(root, "audio");
 fs.mkdirSync(audioDirectory, { recursive: true });
+run("lame", ["--version"]);
 const temporaryDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "plc-audio-"));
-for (const language of Object.keys(languages)) {
+try {
+for (const language of languages) {
   const phrases = [];
   collect(language, phrases);
   const segments = [];
   let format, offset = 0;
-  const silenceFrames = 2205;
+  const silenceFrames = 2400;
   const silence = Buffer.alloc(silenceFrames * 2);
   const parts = [];
 
   for (const [key, text] of phrases) {
-    const result = run("espeak-ng", ["-v", languages[language], "-s", "135", "-z", "--stdout", text]);
-    const sample = parseWave(result.stdout);
+    const sample = parseWave(await synthesize(text, language, credentials));
     if (!format) format = sample.format;
-    if (sample.format.rate !== format.rate || sample.format.channels !== 1 || sample.format.bits !== 16) {
+    if (sample.format.rate !== 24000 || sample.format.channels !== 1 || sample.format.bits !== 16) {
       throw new Error(`Unexpected WAV format for ${language}: ${JSON.stringify(sample.format)}`);
     }
     const start = offset / (format.rate * format.channels * format.bits / 8);
@@ -111,7 +124,7 @@ for (const language of Object.keys(languages)) {
   }
 
   const wavPath = path.join(temporaryDirectory, `${language}.wav`);
-  const mp3Path = path.join(audioDirectory, `${language}.mp3`);
+  const mp3Path = path.join(temporaryDirectory, `${language}.mp3`);
   const pcm = Buffer.concat(parts);
   const wav = Buffer.alloc(44 + pcm.length);
   wav.write("RIFF", 0);
@@ -132,11 +145,15 @@ for (const language of Object.keys(languages)) {
   fs.unlinkSync(wavPath);
 
   audioIndex[language] = Object.fromEntries(segments);
-  console.log(`${language}: ${phrases.length} clips -> ${path.relative(root, mp3Path)} (${(fs.statSync(mp3Path).size / 1024).toFixed(0)} KB)`);
+  console.log(`${language}: ${phrases.length} clips generated (${(fs.statSync(mp3Path).size / 1024).toFixed(0)} KB)`);
 }
-fs.rmdirSync(temporaryDirectory);
 
 fs.writeFileSync(
-  path.join(root, "audio-index.js"),
+  path.join(temporaryDirectory, "audio-index.js"),
   `window.PLC_AUDIO_INDEX = ${JSON.stringify(audioIndex)};\n`
 );
+for (const language of languages) fs.copyFileSync(path.join(temporaryDirectory, `${language}.mp3`), path.join(audioDirectory, `${language}.mp3`));
+fs.copyFileSync(path.join(temporaryDirectory, "audio-index.js"), path.join(root, "audio-index.js"));
+} finally {
+  fs.rmSync(temporaryDirectory, { recursive: true, force: true });
+}

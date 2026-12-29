@@ -4,7 +4,7 @@ import path from "node:path";
 import vm from "node:vm";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { synthesize } from "./azure-speech.mjs";
+import { createHash } from "node:crypto";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const page = fs.readFileSync(path.join(root, "index.html"), "utf8");
@@ -18,10 +18,11 @@ vm.runInNewContext(fs.readFileSync(path.join(root, "grammar.js"), "utf8"), conte
 const courses = vm.runInNewContext(`(${courseMatch[1]})`);
 const languages = ["pl", "hu", "lt"];
 const audioIndex = {};
-const credentials = { key: process.env.AZURE_SPEECH_KEY, region: process.env.AZURE_SPEECH_REGION };
-if (!credentials.key || !credentials.region || !/^[a-z0-9-]+$/.test(credentials.region)) {
-  throw new Error("Set AZURE_SPEECH_KEY and a valid AZURE_SPEECH_REGION.");
+const python = process.env.PIPER_PYTHON || "python3";
+if (!process.env.PIPER_VOICES || !process.env.REGINUTE_DIR) {
+  throw new Error("Set PIPER_VOICES and REGINUTE_DIR (see README).");
 }
+const audioVersion = createHash("sha256");
 
 function normalize(text) {
   return text.normalize("NFC").trim().toLocaleLowerCase().replace(/[.!?]+$/g, "").replace(/\s+/g, " ");
@@ -106,14 +107,18 @@ for (const language of languages) {
   collect(language, phrases);
   const segments = [];
   let format, offset = 0;
-  const silenceFrames = 2400;
+  const silenceFrames = 2205;
   const silence = Buffer.alloc(silenceFrames * 2);
   const parts = [];
 
-  for (const [key, text] of phrases) {
-    const sample = parseWave(await synthesize(text, language, credentials));
+  const clipDirectory = fs.mkdtempSync(path.join(temporaryDirectory, `${language}-`));
+  run(python, [path.join(root, "scripts", "piper_synthesize.py"), language, clipDirectory],
+    { input: JSON.stringify(phrases.map(([, text]) => text)) });
+
+  for (const [index, [key]] of phrases.entries()) {
+    const sample = parseWave(fs.readFileSync(path.join(clipDirectory, `${index}.wav`)));
     if (!format) format = sample.format;
-    if (sample.format.rate !== 24000 || sample.format.channels !== 1 || sample.format.bits !== 16) {
+    if (sample.format.rate !== 22050 || sample.format.channels !== 1 || sample.format.bits !== 16) {
       throw new Error(`Unexpected WAV format for ${language}: ${JSON.stringify(sample.format)}`);
     }
     const start = offset / (format.rate * format.channels * format.bits / 8);
@@ -143,6 +148,7 @@ for (const language of languages) {
   fs.writeFileSync(wavPath, wav);
   run("lame", ["--silent", "-b", "48", "-m", "m", wavPath, mp3Path]);
   fs.unlinkSync(wavPath);
+  audioVersion.update(fs.readFileSync(mp3Path));
 
   audioIndex[language] = Object.fromEntries(segments);
   console.log(`${language}: ${phrases.length} clips generated (${(fs.statSync(mp3Path).size / 1024).toFixed(0)} KB)`);
@@ -150,7 +156,7 @@ for (const language of languages) {
 
 fs.writeFileSync(
   path.join(temporaryDirectory, "audio-index.js"),
-  `window.PLC_AUDIO_INDEX = ${JSON.stringify(audioIndex)};\n`
+  `window.PLC_AUDIO_VERSION = "${audioVersion.digest("hex").slice(0, 8)}";\nwindow.PLC_AUDIO_INDEX = ${JSON.stringify(audioIndex)};\n`
 );
 for (const language of languages) fs.copyFileSync(path.join(temporaryDirectory, `${language}.mp3`), path.join(audioDirectory, `${language}.mp3`));
 fs.copyFileSync(path.join(temporaryDirectory, "audio-index.js"), path.join(root, "audio-index.js"));

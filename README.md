@@ -18,7 +18,7 @@ Pronunciation uses bundled audio and does not require installing a language voic
 
 Lessons introduce examples before exercises, including word-bank choices and typing. In the Practice Hub, vocabulary rounds introduce their words first, while focused grammar practice covers cases, gender and conjugation. The verb-table exercise lets learners fill in and check an entire model paradigm; it is available from the Practice and Grammar tabs. Polish and Lithuanian guides cover all seven grammatical cases; Hungarian focuses on common case suffixes grouped by meaning. Each language has 13 grammar lessons.
 
-The app bundles short, synthetic Polish, Hungarian, and Lithuanian pronunciation clips, so it does not depend on a voice being installed in your browser or phone. The clips were generated with [eSpeak NG](https://github.com/espeak-ng/espeak-ng); the voice is computer-generated, not a native-speaker recording.
+The app bundles short, synthetic Polish, Hungarian, and Lithuanian pronunciation clips, so it does not depend on a voice being installed in your browser or phone. The clips were generated with [Piper](https://github.com/OHF-Voice/piper1-gpl); the voice is computer-generated, not a native-speaker recording.
 
 Grammar notes were checked against [PolskiCert's Polish grammar reference](https://polskicert.pl/en/gramatyka/), [Wspell's Lithuanian grammar guide](https://wspell.com/courses/lithuanian/grammar), and [Elon.io's Hungarian A1 learner path](https://elon.io/grammar/hungarian/learner-paths/a1). Examples in PLC are a compact beginner guide, not a complete grammar. Endings and usage vary by word, context, and exception; use the linked references or a teacher for a deeper explanation.
 
@@ -26,13 +26,27 @@ Vocabulary lists are PLC's beginner practice prompts, not an exhaustive dictiona
 
 ## Rebuild pronunciation audio
 
-To replace the existing eSpeak clips with Azure Speech neural voices, install Node.js (18 or later) and LAME, and configure an Azure Speech resource. Set `AZURE_SPEECH_KEY` and `AZURE_SPEECH_REGION` in your environment (never commit the key), then run:
+The bundled clips are generated offline with [Piper](https://github.com/OHF-Voice/piper1-gpl), which is free and needs no account. The app itself needs none of the tools below.
+
+1. Install Node.js, LAME and `pip install piper-tts==1.9.3` (Python 3.9 or later).
+2. Put each voice's `.onnx` and `.onnx.json` files in one directory:
+   - `pl_PL-gosia-medium` and `hu_HU-anna-medium` from [piper-voices](https://huggingface.co/rhasspy/piper-voices)
+   - `lt_LT-reginute1-medium` from [Reginutė's releases](https://github.com/RobertasTa/reginute/releases)
+3. Clone [RobertasTa/reginute](https://github.com/RobertasTa/reginute), which provides the Lithuanian phonemizer.
+4. Run:
 
 ```sh
-node scripts/build-audio.mjs
+PIPER_VOICES=/path/to/voices REGINUTE_DIR=/path/to/reginute node scripts/build-audio.mjs
 ```
 
-This sends the vocabulary, lessons, and grammar examples to Azure Speech, which may incur charges. It rebuilds all three audio sprites and their clip index together; the app remains a static site and does not need Azure credentials at runtime. The checked-in audio remains eSpeak until this command is run and its outputs are deployed.
+Set `PIPER_PYTHON` if Piper is installed in a virtual environment.
+
+### Voice credits and licensing
+
+- Polish (`gosia`) and Hungarian (`anna`): Piper voices trained on CC0 datasets.
+- Lithuanian: [Reginutė](https://github.com/RobertasTa/reginute) by RobertasTa, CC BY 4.0, trained on Vilnius University's LIEPA corpus.
+
+All three voices were fine-tuned (directly or indirectly) from Piper's English Lessac voice, whose Blizzard 2013 source recordings are licensed for research only. Whether that restriction carries over to derived voices is unsettled. Treat these clips as non-commercial, and replace them before any commercial use.
 
 ## Deploy
 

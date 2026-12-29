@@ -92,3 +92,61 @@ for (const [category, block] of Object.entries(packs))
     if (!known.has(row[0].toLowerCase())) V.push([category, ...row]);
   }
 })();
+
+/* Intermediate grammar: lessons, practice drills and conditional verb tables */
+(() => {
+const G = window.PLC_GRAMMAR;
+if (!G) return;
+const P = s => s.split(";").map(x => x.split("|"));
+const people = ["I","you · singular","he / she","we","you · plural","they"];
+function lesson(lang, topic, icon, title, intro, examples, exercises) {
+  const list = P(exercises);
+  G[lang].lessons.push({title, icon, color:"#efe8ff", subtitle:"Intermediate · " + topic, intro, examples:P(examples), exercises:list});
+  list.forEach(([prompt, answer]) => G[lang].drills.push([topic, prompt, answer]));
+}
+function table(lang, infinitive, meaning, forms) {
+  G[lang].verbs.push({infinitive, meaning, rows:forms.split(",").map((form, i) => [people[i], form])});
+}
+
+lesson("pl","Conditional","💭","Would and if",
+"Add -by and a person ending to the past form: czytałbym (I would read, man), czytałabym (woman). For 'if', use gdyby, which takes the ending itself: gdybym, gdybyś.",
+"czytałbym|I would read · man;czytałabym|I would read · woman;Gdybym miał czas, czytałbym.|If I had time, I would read · man",
+"I would read (man).|czytałbym;I would read (woman).|czytałabym;She would read.|czytałaby;If I had time (man).|gdybym miał czas");
+lesson("pl","Aspect","✅","Doing or done?",
+"Most verbs come in pairs. The imperfective (pisać) is ongoing or repeated; the perfective (napisać) is a completed result. A perfective present form points to the future: napiszę means 'I will write'.",
+"Pisałem list.|I was writing a letter · man;Napisałem list.|I wrote the whole letter · man;Napiszę list.|I will write the letter",
+"I will write it (perfective).|napiszę;I wrote and finished it (man).|napisałem;I will be writing.|będę pisać;I will do it (perfective).|zrobię");
+lesson("pl","Numbers and plurals","🔢","Counting things",
+"For things and animals, 2 to 4 take the nominative plural (dwa koty), while 5 and above take the genitive plural (pięć kotów). Words for men follow other patterns.",
+"jeden kot|one cat;dwa koty|two cats;pięć kotów|five cats",
+"two cats|dwa koty;five cats|pięć kotów;three books|trzy książki;five books|pięć książek");
+table("pl","czytać","to read · conditional","czytałbym / czytałabym,czytałbyś / czytałabyś,czytałby / czytałaby / czytałoby,czytalibyśmy / czytałybyśmy,czytalibyście / czytałybyście,czytaliby / czytałyby");
+
+lesson("hu","Conditional","💭","Would and if",
+"The conditional is marked with n: olvasnék (I would read), olvasnál (you would read). In 'if' sentences, use ha with the conditional in both halves.",
+"olvasnék|I would read;Ha lenne időm, olvasnék.|If I had time, I would read;szeretnék|I would like",
+"I would read.|olvasnék;You would read (singular).|olvasnál;He or she would read.|olvasna;If I had time, I would read.|ha lenne időm, olvasnék");
+lesson("hu","Imperative","📣","Requests and commands",
+"The imperative is marked with j, which blends with some consonants: olvas becomes olvass. The same forms follow wishes: Azt akarom, hogy olvass (I want you to read).",
+"Olvass!|Read!;Ülj le!|Sit down!;Gyere!|Come!;Segíts!|Help!",
+"Read! (to a friend)|olvass;Sit down! (to a friend)|ülj le;Come! (to a friend)|gyere;Help! (to a friend)|segíts");
+lesson("hu","Possessive endings","🏠","My, your, our",
+"Possession is an ending on the noun. With ház: házam, házad, háza, házunk, házatok, házuk. The linking vowel changes from word to word.",
+"házam|my house;házad|your house;háza|his or her house",
+"my house|házam;your house (singular)|házad;our house|házunk;their house|házuk");
+table("hu","olvasni","to read · conditional, indefinite object","olvasnék,olvasnál,olvasna,olvasnánk,olvasnátok,olvasnának");
+
+lesson("lt","Conditional","💭","Would and if",
+"Drop -ti from the infinitive and add -čiau, -tum, -tų, -tume, -tumėte, -tų. Use jei or jeigu for 'if', with the conditional in both halves for imagined situations.",
+"kalbėčiau|I would speak;norėčiau|I would like;Jei turėčiau laiko, skaityčiau.|If I had time, I would read",
+"I would speak.|kalbėčiau;You would speak (singular).|kalbėtum;He or she would speak.|kalbėtų;If I had time, I would read.|jei turėčiau laiko, skaityčiau");
+lesson("lt","Reflexive verbs","🔁","Verbs with si",
+"Reflexive verbs carry -si or -s: mokytis (to learn) gives mokausi. With a prefix, si moves in front of the stem: atsikelti (to get up) gives atsikeliu.",
+"mokausi|I am learning;mokomės|we are learning;atsikeliu|I get up",
+"I am learning.|mokausi;You are learning (singular).|mokaisi;We are learning.|mokomės;They are learning.|mokosi");
+lesson("lt","Used to","🕰️","Old habits",
+"For something that happened repeatedly in the past, add -dav- after dropping -ti: kalbėdavau (I used to speak).",
+"kalbėdavau|I used to speak;skaitydavau|I used to read;eidavome|we used to go",
+"I used to speak.|kalbėdavau;You used to speak (singular).|kalbėdavai;We used to go.|eidavome;She used to read.|skaitydavo");
+table("lt","kalbėti","to speak · conditional","kalbėčiau,kalbėtum,kalbėtų,kalbėtume,kalbėtumėte,kalbėtų");
+})();

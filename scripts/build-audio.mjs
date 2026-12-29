@@ -12,6 +12,7 @@ if (!courseMatch) throw new Error("Could not read course lessons from index.html
 
 const context = { window: {} };
 vm.runInNewContext(fs.readFileSync(path.join(root, "vocabulary.js"), "utf8"), context);
+vm.runInNewContext(fs.readFileSync(path.join(root, "vocabulary-extra.js"), "utf8"), context);
 vm.runInNewContext(fs.readFileSync(path.join(root, "grammar.js"), "utf8"), context);
 const courses = vm.runInNewContext(`(${courseMatch[1]})`);
 const languages = { pl: "pl", hu: "hu", lt: "lt" };
@@ -35,7 +36,13 @@ function collect(language, texts) {
   };
   const column = { pl: 2, hu: 3, lt: 4 }[language];
 
-  for (const entry of context.window.PLC_VOCABULARY) add(entry[column]);
+  for (const entry of context.window.PLC_VOCABULARY) {
+    add(entry[column]);
+    add(entry[column].replace(/\s*\([^)]*\)/g, "")); // noun-gender questions play the bare word
+  }
+  // Gender questions play the noun's dictionary form.
+  for (const noun of Object.keys(context.window.PLC_EXTRA_NOUNS[language])) add(noun);
+  for (const noun of Object.values(context.window.PLC_NOUN_FORMS[language])) add(noun);
   for (const lesson of courses[language].lessons) {
     for (const [example] of lesson.examples) add(example);
     for (const [, answer] of lesson.exercises) add(answer);

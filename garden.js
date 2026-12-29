@@ -87,3 +87,6 @@
 
 // Quiz button in the app menu
 if(typeof document!=="undefined")document.querySelector(".tools")?.insertAdjacentHTML("beforeend",'<a class="tool tool-link" href="quiz.html"><span>🧩</span>Quiz</a>');
+
+// Load the intermediate pack before the home screen is built
+if(typeof document!=="undefined"&&document.readyState==="loading")document.write('<script src="intermediate.js"><\/script>');

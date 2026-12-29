@@ -24,6 +24,14 @@ Grammar notes were checked against [PolskiCert's Polish grammar reference](https
 
 Vocabulary lists are PLC's beginner practice prompts, not an exhaustive dictionary. Notes in parentheses are optional in answers, and supported subject pronouns can be included with verb forms. If you share your course PDFs, they can be used to tailor future lessons to the material you're studying.
 
+## Akari Learn
+
+Select **📚 Akari Learn** to study or create your own public lessons. Add words, nouns and gender, sentences, grammar notes, conjugation forms and custom questions. Each item can have an audio file (MP3, WAV, OGG, M4A or WebM, at most 5 MB each and 20 MB per publication). Items with answers generate typing questions; adding incorrect choices, one per line, also creates word-bank practice. Use the details field for gender, person, tense or explanation. Upload only audio you have permission to publish.
+
+To publish, edit or delete a lesson, create a [fine-grained GitHub personal access token](https://github.com/settings/personal-access-tokens/new) for **only this repository**, with **Contents: Read and write** permission. Enter it in the editor each time you publish; it is sent to GitHub and not saved. A token with write access can change the repository, so protect it, use a short expiration, and revoke it if exposed. Never put it in a lesson or share it. Readers do not need a token.
+
+Publishing updates the repository's `main` branch and GitHub Pages; other visitors normally see the change after the Pages deployment finishes. Published text and audio are public, and may remain accessible in Git history after deletion. Unpublished edits and selected files are lost if you leave or reload the editor. If a lesson was changed by another editor, reload before editing it again. The lesson library is limited to 750 KiB of text; audio files are stored separately. An internet connection and a running web server (including GitHub Pages) are required; opening `akari.html` directly as a file does not load the library.
+
 ## Rebuild pronunciation audio
 
 The bundled clips are generated offline with [Piper](https://github.com/OHF-Voice/piper1-gpl), which is free and needs no account. The app itself needs none of the tools below.

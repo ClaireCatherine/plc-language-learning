@@ -21,6 +21,7 @@ body{font-family:"Nunito","DM Sans",ui-rounded,system-ui,sans-serif;background:l
 .tools{margin-top:9px}
 .tool{flex:1;min-width:0;border:2px solid #eee5fb;border-bottom-width:5px;border-radius:15px;background:#fff;color:#6b5a93;font-weight:800;font-size:12px;padding:6px 2px}
 .tool span{display:block;font-size:20px}
+.tool-link{text-align:center;text-decoration:none}
 .tool.active{background:#efe8ff;border-color:#a98ff5;color:#4c2fb8}
 .content{max-width:760px;padding:18px 14px 90px}
 

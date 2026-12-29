@@ -26,13 +26,13 @@ Vocabulary lists are PLC's beginner practice prompts, not an exhaustive dictiona
 
 ## Rebuild pronunciation audio
 
-With Node.js, [eSpeak NG](https://github.com/espeak-ng/espeak-ng), and LAME installed, run:
+To replace the existing eSpeak clips with Azure Speech neural voices, install Node.js (18 or later) and LAME, and configure an Azure Speech resource. Set `AZURE_SPEECH_KEY` and `AZURE_SPEECH_REGION` in your environment (never commit the key), then run:
 
 ```sh
 node scripts/build-audio.mjs
 ```
 
-This rebuilds the three audio sprites and their clip index from the in-app vocabulary, lessons, and grammar data.
+This sends the vocabulary, lessons, and grammar examples to Azure Speech, which may incur charges. It rebuilds all three audio sprites and their clip index together; the app remains a static site and does not need Azure credentials at runtime. The checked-in audio remains eSpeak until this command is run and its outputs are deployed.
 
 ## Deploy
 

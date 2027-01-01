@@ -195,16 +195,15 @@ function setLanguage(next) {
 }
 function renderGrammarGuide() {
   const guide = window.PLC_GRAMMAR[language];
-  const caseRows = guide.cases.map(row => language === "hu"
-    ? `<div class="grammar-case"><div><strong>${escapeHTML(row[0])} · ${escapeHTML(row[1])}</strong><small>${escapeHTML(row[2])}</small></div><div>${escapeHTML(row[3])}<small>${escapeHTML(row[4])}</small></div></div>`
-    : `<div class="grammar-case"><div><strong>${escapeHTML(row[0])} · ${escapeHTML(row[1])}</strong><small>${escapeHTML(row[2])}</small></div><div>${escapeHTML(row[3])}<small>${escapeHTML(row[4])} · ${escapeHTML(row[5])}</small></div></div>`).join("");
-  const verbTables = guide.verbs.map(verb => `<h4>${escapeHTML(verb.infinitive)} <span style="color:#92a096;font:400 11px 'DM Sans',sans-serif">— ${escapeHTML(verb.meaning)}</span></h4><table class="grammar-table"><thead><tr><th>Person</th><th>Form</th></tr></thead><tbody>${verb.rows.map(row=>`<tr><td>${escapeHTML(row[0])}</td><td>${escapeHTML(row[1])}</td></tr>`).join("")}</tbody></table>`).join("");
+  const caseRows = guide.cases.map(row => `<details class="grammar-section"><summary>${escapeHTML(row[0])} · ${escapeHTML(row[1])}</summary><p>${escapeHTML(row[2])}${language==="hu"?"":` · ${escapeHTML(row[3])}`}</p>${guide.caseTriggers?.[row[0]]?`<p>${escapeHTML(guide.caseTriggers[row[0]])}</p>`:""}<p><strong>${escapeHTML(language==="hu"?row[3]:row[4])}</strong> — ${escapeHTML(language==="hu"?row[4]:row[5])}</p></details>`).join("");
+  const verbTables = guide.verbs.map(verb => `<details class="grammar-section"><summary>${escapeHTML(verb.infinitive)} — ${escapeHTML(verb.meaning)}</summary><table class="grammar-table"><thead><tr><th>Person</th><th>Form</th></tr></thead><tbody>${verb.rows.map(row=>`<tr><td>${escapeHTML(row[0])}</td><td>${escapeHTML(row[1])}</td></tr>`).join("")}</tbody></table></details>`).join("");
+  const patterns = (guide.conjugationPatterns || []).map(([title,example])=>`<details class="grammar-section"><summary>${escapeHTML(title)}</summary><p>${escapeHTML(example)}</p></details>`).join("");
   const sources=language==="pl"
     ? '<a href="https://polskicert.pl/en/gramatyka/" target="_blank" rel="noreferrer">PolskiCert · Polish grammar reference</a>'
     : language==="lt"
       ? '<a href="https://wspell.com/courses/lithuanian/grammar" target="_blank" rel="noreferrer">Wspell · Lithuanian grammar reference</a>'
       : '<a href="https://elon.io/grammar/hungarian/learner-paths/a1" target="_blank" rel="noreferrer">Elon.io · Hungarian A1 learner path</a>';
-  $("grammar-guide").innerHTML = `<details class="grammar-section"><summary>${escapeHTML(guide.gender.title)}</summary><p>${escapeHTML(guide.gender.note)}</p>${guide.gender.examples.map(([form,meaning])=>`<div class="grammar-example"><strong>${escapeHTML(form)}</strong><small>${escapeHTML(meaning)}</small></div>`).join("")}</details><details class="grammar-section" open><summary>${language==="hu"?"Useful case suffixes":"All seven grammatical cases"}</summary><p>${language==="hu"?"Hungarian uses many productive suffixes. This guide groups common forms by meaning rather than implying one universally agreed count.":"Use the questions and examples to recognize each case; endings depend on noun class, number, and context."}</p>${caseRows}</details><details class="grammar-section"><summary>Present, past & future conjugations</summary><p>These are model paradigms, not universal endings. Verb class, aspect, definiteness, and context can change the form.</p>${verbTables}</details><p class="source-note">Grammar guide: ${sources}. Audio: offline synthetic voices from <a href="https://github.com/OHF-Voice/piper1-gpl" target="_blank" rel="noreferrer">Piper</a>; Lithuanian voice <a href="https://github.com/RobertasTa/reginute" target="_blank" rel="noreferrer">Reginutė</a> by RobertasTa (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>).</p>`;
+  $("grammar-guide").innerHTML = `<section><h3>Conjugation</h3><p>${escapeHTML(guide.conjugationIntro || "Verb forms change with the person and tense. The following are models; forms depend on the verb and context.")}</p>${patterns}${verbTables}</section><section><h3>Grammatical cases</h3><p>${escapeHTML(guide.caseIntro || (language==="hu"?"Hungarian uses suffixes to express meanings such as location, direction and possession.":"Cases show a noun's role in a sentence; endings depend on the noun and context."))}</p>${caseRows}</section><details class="grammar-section"><summary>${escapeHTML(guide.gender.title)}</summary><p>${escapeHTML(guide.gender.note)}</p>${guide.gender.examples.map(([form,meaning])=>`<div class="grammar-example"><strong>${escapeHTML(form)}</strong><small>${escapeHTML(meaning)}</small></div>`).join("")}</details><p class="source-note">Grammar guide: ${sources}. Audio: offline synthetic voices from <a href="https://github.com/OHF-Voice/piper1-gpl" target="_blank" rel="noreferrer">Piper</a>; Lithuanian voice <a href="https://github.com/RobertasTa/reginute" target="_blank" rel="noreferrer">Reginutė</a> by RobertasTa (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>).</p>`;
 }
 function grammarFocus(topic, guide=window.PLC_GRAMMAR[language]) {
   if (/\b(present|past|future)\b/i.test(topic)) return topic.match(/\b(present|past|future)\b/i)[0].replace(/^./, first=>first.toUpperCase());
@@ -370,10 +369,10 @@ async function openLesson(key, l) {
   renderTip(l,lang,glossary);
 }
 function tipHTML(lesson,lang,glossary) {
-  const entries=lessonEntries(glossary,lesson,lang);
+  const entries=lesson.kind==="words"?lessonEntries(glossary,lesson,lang):[];
   const sentence=lessonSentence(lesson,lang);
   const line=(target,english)=>`<div class="tip-example"><span><strong class="tl">${escapeHTML(target)}</strong><small>${escapeHTML(english)}</small></span><button type="button" class="audio" data-tip-speech="${escapeHTML(target)}" aria-label="Listen to ${escapeHTML(target)}">▶</button></div>`;
-  return `${lesson.kind==="words"?"":`<p>${escapeHTML(lesson.intro)}</p>${lesson.examples.map(([target,english])=>line(target,english)).join("")}`}${grammarTip(entries,lang)}${sentence?line(sentence.target,sentence.english):""}<p class="notice">Tap any underlined word to see its meaning and forms.</p>`;
+  return `${lesson.kind==="words"?"":`<h3>${escapeHTML(lesson.subtitle)}</h3><p>${escapeHTML(lesson.intro)}</p>${lesson.examples.map(([target,english])=>line(target,english)).join("")}`}${grammarTip(entries,lang)}${sentence?`<h3>Lesson sentence</h3>${line(sentence.target,sentence.english)}`:""}<p class="notice">Tap any underlined word to see its meaning and forms.</p>`;
 }
 function renderTip(lesson,lang,glossary) {
   lessonTip=tipHTML(lesson,lang,glossary);
@@ -447,7 +446,7 @@ function renderQuestion() {
   annotate(practice);
   $("show-tip").onclick=openTip;
   practice.querySelectorAll("[data-key]").forEach(b=>b.onclick=()=>{const start=input.selectionStart,end=input.selectionEnd;input.setRangeText(b.dataset.key,start,end,"end");input.focus();});
-  $("answer-form").onsubmit=e=>{e.preventDefault();if(answered){questionIndex++;renderQuestion();return;}if(!input.value.trim()){$("feedback").textContent="Type an answer first, or choose Show answer.";$("feedback").className="feedback bad";return;}if(matches(input.value)){if(firstTry)correct++;finishAnswer(true);}else{firstTry=false;$("feedback").textContent="Not quite yet — try again, or reveal the answer.";$("feedback").className="feedback bad";}};
+  $("answer-form").onsubmit=e=>{e.preventDefault();if(answered){questionIndex++;renderQuestion();return;}if(!input.value.trim()){$("feedback").textContent=targetAnswer?"Type an answer first, or choose Show answer.":"Tap an answer first, or choose Show answer.";$("feedback").className="feedback bad";return;}if(matches(input.value)){if(firstTry)correct++;finishAnswer(true);}else{firstTry=false;$("feedback").textContent="Not quite yet — try again, or reveal the answer.";$("feedback").className="feedback bad";}};
   $("reveal").onclick=()=>{firstTry=false;finishAnswer(false);};
   $("listen-answer").onclick=()=>playAudio(item.audioText||item.answer,"question-audio-status");
   if(promptAudio)$("lesson-prompt-audio").onclick=()=>playAudio(item.audioText,"question-audio-status");
@@ -472,7 +471,7 @@ function renderSentenceBank(container,input,item) {
   const selected=[], mark=item.english?"":"tl";
   function draw() {
     input.value=selected.map(id=>words.find(word=>word.id===id).word).join(" ");
-    container.innerHTML=`<div class="selected-words" aria-label="Selected words">${selected.length?selected.map(id=>{const word=words.find(entry=>entry.id===id);return `<button type="button" data-answer-choice data-remove="${id}" aria-label="Remove ${escapeHTML(word.word)}"><span class="${mark}">${escapeHTML(word.word)}</span> ×</button>`;}).join(""):'<span>Tap words to build your sentence</span>'}</div><div class="bank sentence-bank" aria-label="Word bank">${words.map(({word,id})=>`<button type="button" data-answer-choice data-word="${id}" class="${mark}" aria-disabled="${selected.includes(id)}">${escapeHTML(word)}</button>`).join("")}</div>`;
+    container.innerHTML=`<div class="selected-words" aria-label="Selected words" aria-live="polite">${selected.length?selected.map(id=>{const word=words.find(entry=>entry.id===id);return `<button type="button" data-answer-choice data-remove="${id}" aria-label="Remove ${escapeHTML(word.word)}"><span class="${mark}">${escapeHTML(word.word)}</span> ×</button>`;}).join(""):'<span>Tap words to build your sentence</span>'}</div><div class="bank sentence-bank" aria-label="Word bank">${words.map(({word,id})=>`<button type="button" data-answer-choice data-word="${id}" class="${mark}" ${selected.includes(id)?"disabled":""}>${escapeHTML(word)}</button>`).join("")}</div>`;
     annotate(container);
     container.querySelectorAll("[data-word]").forEach(button=>button.onclick=()=>{const id=Number(button.dataset.word);if(!input.disabled&&!selected.includes(id)){selected.push(id);draw();}});
     container.querySelectorAll("[data-remove]").forEach(button=>button.onclick=()=>{if(!input.disabled){selected.splice(selected.indexOf(Number(button.dataset.remove)),1);draw();}});

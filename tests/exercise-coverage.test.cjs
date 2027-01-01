@@ -44,18 +44,26 @@ for (const [language, column] of [["pl", 2], ["hu", 3], ["lt", 4]]) {
     }
   });
 
-  test(`${language} every lesson practises a sentence and a word form with audio`, () => {
+  test(`${language} lesson practice stays tied to its material`, () => {
     context.language = language;
     for (const node of nodes()) {
       const questions = node.lesson.kind === "words"
         ? context.wordQuestions(node.lesson, language, glossary)
         : context.grammarQuestions(node.key, node.lesson, language, glossary);
       const forms = questions.filter(question => question.tables);
-      assert.ok(forms.length, `no word form: ${node.key}`);
       for (const question of forms) assert.ok(audioExists(language, question.answer), `missing form audio: ${question.answer}`);
       const sentence = context.lessonSentence(node.lesson, language);
-      assert.ok(questions.some(question => question.type === "typing" && question.answer === sentence.target), `no sentence: ${node.key}`);
-      assert.ok(audioExists(language, sentence.target), `missing sentence audio: ${sentence.target}`);
+      if (node.lesson.kind === "words") {
+        assert.ok(sentence, `no sentence: ${node.key}`);
+        assert.ok(questions.some(question => question.type === "typing" && question.answer === sentence.target), `no sentence: ${node.key}`);
+        assert.ok(audioExists(language, sentence.target), `missing sentence audio: ${sentence.target}`);
+        const lessonEntries = context.lessonWords(glossary, context.lessonTexts(node.lesson, language));
+        assert.ok(forms.every(question => lessonEntries.some(entry => entry.key === question.tables)), `unrelated word form: ${node.key}`);
+      } else {
+        assert.equal(sentence, null);
+        assert.ok(questions.every(question => node.lesson.exercises.some(([prompt, answer]) => question.type === "meaning"
+          ? answer === question.prompt && prompt === question.answer : answer === question.answer)), `unrelated exercise: ${node.key}`);
+      }
     }
   });
 

@@ -1,6 +1,6 @@
 const {test} = require("node:test");
 const assert = require("node:assert/strict");
-const {mergeLesson, normalize, publish} = require("../akari.js");
+const {mergeLesson, normalize, publish, bankWords} = require("../akari.js");
 
 const existing = {id: "one", title: "First", items: []};
 const other = {id: "two", title: "Second", items: []};
@@ -18,6 +18,12 @@ test("merges independent lessons and rejects stale edits or deletes", () => {
 test("answer matching ignores case and final punctuation but preserves accents", () => {
   assert.equal(normalize("  Dzień  DOBRY! "), normalize("dzień dobry"));
   assert.notEqual(normalize("dzień"), normalize("dzien"));
+});
+
+test("word banks split answers and distractors into individual tiles, preserving duplicates", () => {
+  assert.deepEqual(bankWords({answer:"What is your name Anna?", choices:["are my", "is"]}),
+    ["What", "is", "your", "name", "Anna?", "are", "my", "is"]);
+  assert.deepEqual(bankWords({answer:"very very good"}), ["very", "very", "good"]);
 });
 
 test("publishes text and audio atomically, removing only unreferenced old audio", async () => {

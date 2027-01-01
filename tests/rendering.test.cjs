@@ -69,3 +69,17 @@ test("returning home resets the unit jump so the same unit can be selected again
   context.showHome();
   assert.equal($("unit-jump").value, "");
 });
+
+test("grammar lesson tips show their own rule and examples rather than unrelated dictionary forms", () => {
+  const context = {
+    lessonEntries() { throw new Error("grammar lessons should not add dictionary tips"); },
+    lessonSentence: () => null, grammarTip: entries => entries.map(entry => entry.lemma).join(""),
+    escapeHTML: value => value
+  };
+  loadFunction("function tipHTML(", "function renderTip(", context);
+  const html = context.tipHTML({kind:"grammar", subtitle:"Dative", intro:"Use the dative for a recipient.",
+    examples:[["pomagam mamie", "I help my mother"]]}, "pl", {});
+  assert.match(html, /Dative/);
+  assert.match(html, /Use the dative for a recipient/);
+  assert.match(html, /pomagam mamie/);
+});

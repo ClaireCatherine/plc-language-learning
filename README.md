@@ -16,7 +16,7 @@ Pronunciation uses bundled audio and does not require installing a language voic
 
 ## Lessons
 
-Every lesson opens with a short grammar tip and conjugation or case tables, then mixes four-picture choices (with noun gender), tap-the-word-bank and typing exercises, a sentence, and word-form practice. Typing is always from English into the language you are learning. Nouns and verbs have a dotted underline: tap one to see its meaning, dictionary form or infinitive, and its forms (inside an answer tile, tap after you have answered). The Practice Hub offers focused vocabulary and grammar rounds and a verb-table exercise. Polish and Lithuanian guides cover all seven grammatical cases; Hungarian focuses on common case suffixes grouped by meaning.
+Lessons open with a tip tied to their material. Vocabulary lessons mix picture choices, word banks, typing and a topic sentence, with word-form practice when relevant forms are available. Grammar lessons practise their own examples and rules. Typing is always from English into the language you are learning. Nouns and verbs have a dotted underline: tap one to see its meaning, dictionary form or infinitive, and its forms (inside an answer tile, tap after you have answered). The Practice Hub offers focused vocabulary and grammar rounds and a verb-table exercise. Polish and Lithuanian guides cover all seven grammatical cases; Hungarian focuses on common case suffixes grouped by meaning.
 
 The app bundles short, synthetic Polish, Hungarian, and Lithuanian pronunciation clips, so it does not depend on a voice being installed in your browser or phone. The clips were generated with [Piper](https://github.com/OHF-Voice/piper1-gpl); the voice is computer-generated, not a native-speaker recording.
 
@@ -26,7 +26,7 @@ Vocabulary lists are practice prompts, not an exhaustive dictionary. Notes in pa
 
 ## Akari Learn
 
-Select **📚 Akari Learn** to study or create your own public lessons. Add words, nouns and gender, sentences, grammar notes, conjugation forms and custom questions. Each item can have an audio file (MP3, WAV, OGG, M4A or WebM, at most 5 MB each and 20 MB per publication). Items with answers generate typing questions; adding incorrect choices, one per line, also creates word-bank practice. Use the details field for gender, person, tense or explanation. Upload only audio you have permission to publish.
+Select **📚 Akari Learn** to study or create your own public lessons. Add words, nouns and gender, sentences, grammar notes, conjugation forms and custom questions. Each item can have an audio file (MP3, WAV, OGG, M4A or WebM, at most 5 MB each and 20 MB per publication). Items with answers generate typing and word-bank questions; add incorrect choices, one per line, to include extra words in the bank. Use the details field for gender, person, tense or explanation. Upload only audio you have permission to publish.
 
 To publish, edit or delete a lesson, create a [fine-grained GitHub personal access token](https://github.com/settings/personal-access-tokens/new) for **only this repository**, with **Contents: Read and write** permission. Enter it in the editor each time you publish; it is sent to GitHub and not saved. A token with write access can change the repository, so protect it, use a short expiration, and revoke it if exposed. Never put it in a lesson or share it. Readers do not need a token.
 

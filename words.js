@@ -148,8 +148,8 @@ function grammarNote(entry, lang = language) {
 }
 
 function grammarTip(entries, lang = language) {
-  return entries.map(entry => `<section class="tip-word"><h3 class="tl">${escapeHTML(entry.lemma)}</h3><p>${escapeHTML(grammarNote(entry, lang))}</p>
-    <details><summary>${entry.pos === "V" ? "All conjugations" : "All case forms"}</summary>${formTables(entry, lang)}</details></section>`).join("");
+  return entries.map(entry => `<section class="tip-word"><h3>${entry.pos === "V" ? "Conjugation" : "Grammatical cases"}: <span class="tl">${escapeHTML(entry.lemma)}</span></h3><p>${escapeHTML(grammarNote(entry, lang))}</p>
+    <details><summary>${entry.pos === "V" ? "See conjugation forms" : "See case forms"}</summary>${formTables(entry, lang)}</details></section>`).join("");
 }
 
 // "Change the word form" questions built from the dictionary tables.

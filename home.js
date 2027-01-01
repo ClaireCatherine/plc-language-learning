@@ -81,6 +81,7 @@ function buildUnits(lang = language) {
         examples:rows.map(row => [row[column], row[1]]), exercises:[]}
     }))
   }));
+  units[0].nodes.splice(1, 0, {key:"sentence-workshop", icon:"💬", grammar:true, lesson:sentenceWorkshop(lang)});
   grammar.forEach((lesson, i) => units[(i + 1) % units.length].nodes.push({key:i, icon:lesson.icon, grammar:true, lesson}));
   return units;
 }
@@ -90,7 +91,14 @@ const shuffled = items => { const result = [...items]; for (let i = result.lengt
 function wordQuestions(lesson, lang = language) {
   const column = columnFor(lang), name = courses[lang].name;
   const sameWord = word => window.PLC_VOCABULARY.filter(row => normalize(row[column]) === normalize(word)).map(row => row[1]);
-  const meanings = shuffled(lesson.rows).map(row => ({prompt:row[column], answer:row[1], alternatives:sameWord(row[column]), type:"meaning", direction:"What does this mean?", audioText:row[column]}));
+  const pictures = Object.entries(window.PLC_PICTURES);
+  const meanings = shuffled(lesson.rows).map(row => {
+    if (window.PLC_PICTURES[row[1]]) {
+      const options = shuffled([[row[1], window.PLC_PICTURES[row[1]]], ...shuffled(pictures.filter(([name]) => name !== row[1])).slice(0, 3)]);
+      return {prompt:row[column], answer:row[1], alternatives:sameWord(row[column]), type:"picture", direction:"Select the correct image", audioText:row[column], options};
+    }
+    return {prompt:row[column], answer:row[1], alternatives:sameWord(row[column]), type:"meaning", direction:"What does this mean?", audioText:row[column]};
+  });
   const translations = shuffled(lesson.rows).map(row => ({prompt:row[1], answer:row[column], type:"translation", direction:`Translate into ${name}`, audioText:row[column]}));
   const genders = lang === "hu" ? [] : lesson.rows.flatMap(row => window.PLC_NOUN_GENDERS[row[1]] ? nounsIn(row[column], lang).slice(0, 1).map(noun => genderQuestion(noun, row[1])) : []);
   return [...meanings, ...translations, ...shuffled(genders)];

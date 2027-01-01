@@ -73,6 +73,7 @@
 <script src="audio-index.js"></script>
 <script src="vocabulary-extra.js"></script>
 <script src="garden.js"></script>
+<script src="intermediate.js"></script>
 <script src="lesson-formats.js"></script>
 <script src="home.js"></script>
 <script>
@@ -137,7 +138,7 @@ const lessonsFor = lang => [...courses[lang].lessons,...window.PLC_GRAMMAR[lang]
 let language = "pl", lessonIndex = 0, questionIndex = 0, firstTry = true, correct = 0, answered = false;
 let hubQuestions = [], hubIndex = 0, hubCorrect = 0, hubFirstTry = true, hubAnswered = false;
 let activeLessonQuestions = [], studyIndex = 0, lessonStudy = [], audioStopTimer = 0, audioPlayId = 0, hubStudy = [], hubStudyIndex = 0;
-let progress = {}, storageAvailable = true;
+let progress = {}, storageAvailable = true, roadmapLanguage = null, roadmapDirty = true;
 try {
   const saved = JSON.parse(localStorage.getItem("plc-progress") || localStorage.getItem("wordgarden-progress") || "{}");
   progress = saved && typeof saved === "object" ? saved : {};
@@ -173,7 +174,7 @@ function answerMatches(input, answer, prompt = "") {
 function renderHome() {
   $("global-language").value = language;
   renderGarden();
-  renderRoadmap();
+  if(roadmapDirty||roadmapLanguage!==language){renderRoadmap();roadmapLanguage=language;roadmapDirty=false;}
   $("storage-notice").textContent = storageAvailable ? "" : "Progress could not be saved or loaded in this browser.";
 }
 function setLanguage(next) {
@@ -217,7 +218,6 @@ function renderVocabularyList() {
     (!query || normalize(entry[1]).includes(query) || normalize(entry[targetColumn]).includes(query)));
   $("vocab-count").textContent = `${vocab.length} beginner words across ${new Set(vocab.map(entry=>entry[0])).size} topics · showing ${matches.length}`;
   $("vocab-list").innerHTML = matches.map(entry=>`<div class="vocab-item"><div><strong>${escapeHTML(entry[targetColumn])}</strong><small>${escapeHTML(entry[1])}</small>${window.PLC_NOUN_GENDERS[entry[1]]?genderChips(entry[targetColumn]):""}</div><button class="audio" data-vocab-speech="${escapeHTML(entry[targetColumn])}" aria-label="Listen to ${escapeHTML(entry[targetColumn])}">▶</button></div>`).join("") || '<p class="notice">No words match that search. Try a different spelling or topic.</p>';
-  $("vocab-list").querySelectorAll("[data-vocab-speech]").forEach(button=>button.addEventListener("click",()=>speak(button.dataset.vocabSpeech)));
 }
 function renderHub() {
   const course = courses[language];
@@ -241,7 +241,10 @@ function renderHub() {
   grammarSelect.disabled=$("hub-mode").value==="vocabulary";
   $("hub-summary").textContent = `${course.flag} ${course.name} · ${window.PLC_VOCABULARY.length} words · ${lessonsFor(language).length} guided lessons`;
   $("guide-language").textContent = course.name;
-  renderGrammarGuide();renderVocabularyList();window.scrollTo(0,0);
+  if(hubTab==="grammar")renderGrammarGuide();
+  if(hubTab==="words")renderVocabularyList();
+  else $("vocab-list").replaceChildren();
+  window.scrollTo(0,0);
 }
 let hubTab = "practice";
 function showHub(tab = "practice") { hubTab=tab;$("hub-session").classList.add("hidden");$("conjugation-session").classList.add("hidden");renderHub(); }
@@ -466,7 +469,7 @@ function renderQuestion() {
   stopAudio();
   const course=courses[language], practice=$("practice");
   if (questionIndex>=activeLessonQuestions.length) {
-    progress[language] ||= {};progress[language][lessonIndex]=true;saveProgress();
+    progress[language] ||= {};if(!progress[language][lessonIndex])roadmapDirty=true;progress[language][lessonIndex]=true;saveProgress();
     practice.innerHTML=`<div class="complete">${critter(MASCOTS[questionIndex%MASCOTS.length])}<h3>Look at you grow!</h3><p>Lesson complete. You got ${correct} of ${activeLessonQuestions.length} on the first try. Keep practicing and they'll feel natural in no time.</p>${storageAvailable?"":'<p>Progress could not be saved in this browser.</p>'}<div class="actions" style="justify-content:center"><button class="primary" id="finish">Back to learning path</button><button class="secondary" id="again">Practice again</button></div></div>`;
     $("finish").onclick=showHome;$("again").onclick=()=>openLesson(lessonIndex,currentLesson);return;
   }
@@ -515,7 +518,7 @@ function finishAnswer(isCorrect) {
   if(item.explanation)$("grammar-explanation").innerHTML=`<aside class="grammar-explanation"><strong>Why it works</strong><p>${escapeHTML(item.explanation)}</p></aside>`;
   $("reveal").classList.add("hidden");if(item.audioText)$("listen-answer").classList.remove("hidden");$("check").textContent=questionIndex===activeLessonQuestions.length-1?"Finish lesson →":"Next question →";$("check").focus();
 }
-function showHome(){stopAudio();if("speechSynthesis" in window)speechSynthesis.cancel();$("home").classList.remove("hidden");$("lesson-view").classList.add("hidden");$("hub-view").classList.add("hidden");setActiveTool("home");renderHome();window.scrollTo(0,0);}
+function showHome(){stopAudio();if("speechSynthesis" in window)speechSynthesis.cancel();$("home").classList.remove("hidden");$("lesson-view").classList.add("hidden");$("hub-view").classList.add("hidden");$("vocab-list").replaceChildren();setActiveTool("home");renderHome();window.scrollTo(0,0);}
 $("global-language").onchange=event=>setLanguage(event.target.value);
 $("back").onclick=showHome;$("hub-back").onclick=showHome;
 document.querySelectorAll("[data-nav]").forEach(button=>button.onclick=()=>button.dataset.nav==="home"?showHome():openHub(button.dataset.nav));
@@ -524,6 +527,7 @@ $("hub-start").onclick=startHubPractice;
 $("open-conjugation").onclick=openConjugation;
 $("hub-mode").onchange=()=>{$("hub-category").disabled=$("hub-mode").value==="grammar";$("grammar-topic").disabled=$("hub-mode").value==="vocabulary";};
 $("library-category").onchange=renderVocabularyList;$("vocab-search").oninput=renderVocabularyList;
+$("vocab-list").onclick=event=>{const button=event.target.closest("[data-vocab-speech]");if(button&&$("vocab-list").contains(button))speak(button.dataset.vocabSpeech);};
 waterGarden();
 renderHome();
 </script>

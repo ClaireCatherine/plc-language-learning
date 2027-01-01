@@ -84,37 +84,3 @@
   if (typeof module !== "undefined") module.exports = api;
   else root.PLCGarden = api;
 })(typeof window !== "undefined" ? window : globalThis);
-
-// Load the intermediate pack before the home screen is built
-if(typeof document!=="undefined"&&document.readyState==="loading")document.write('<script src="intermediate.js"><\/script>');
-
-// Footprint trail in place of the road
-(() => {
-  const map = typeof document !== "undefined" && document.getElementById("roadmap");
-  if (!map) return;
-  const K = 1.4; // extra space between stops so the prints show
-  const FOOT = '<ellipse cx="-6" rx="4.5" ry="3.8"/><ellipse cx="2" rx="6" ry="4.8"/><circle cx="10" cy="-3.4" r="2.2"/><circle cx="10.5" cy=".2" r="1.5"/><circle cx="9.5" cy="3.1" r="1.3"/><circle cx="8" cy="5.3" r="1.1"/>';
-  const stretch = (y, base) => (y - base) * K + base;
-  new MutationObserver(() => map.querySelectorAll(".road").forEach(road => {
-    const svg = road.querySelector(".road-line"), path = svg.querySelector("path");
-    if (!path) return;
-    const length = path.getTotalLength();
-    // Prints you have already walked are solid, the ones ahead are faded
-    const reached = Math.max(0, ...[...road.querySelectorAll(".done,.current")].map(node => parseFloat(node.style.top) + 38));
-    let prints = "", side = 1;
-    for (let s = 12; s < length - 6; s += 17, side = -side) {
-      const a = path.getPointAtLength(s - 2), p = path.getPointAtLength(s), b = path.getPointAtLength(s + 2);
-      const y = stretch(p.y, 52);
-      if (y < 8) continue;
-      const angle = Math.atan2((b.y - a.y) * K, b.x - a.x) * 180 / Math.PI;
-      prints += `<g transform="translate(${p.x} ${y}) rotate(${angle}) translate(0 ${side * 8}) scale(1 ${side})" opacity="${p.y <= reached ? 1 : .35}">${FOOT}</g>`;
-    }
-    road.querySelectorAll(".road-node").forEach(node => node.style.top = stretch(parseFloat(node.style.top), 14) + "px");
-    road.querySelectorAll(".road-friend").forEach(friend => friend.style.top = stretch(parseFloat(friend.style.top), 20) + "px");
-    const height = parseFloat(road.style.height) * K;
-    road.style.height = height + "px";
-    svg.setAttribute("height", height);
-    svg.setAttribute("viewBox", `0 0 300 ${height}`);
-    svg.innerHTML = `<g style="fill:var(--tint)">${prints}</g>`;
-  })).observe(map, {childList: true});
-})();

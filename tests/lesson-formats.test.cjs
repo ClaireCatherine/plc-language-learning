@@ -6,6 +6,7 @@ const vm = require("node:vm");
 
 const context = { window: {} };
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, "..", "lesson-formats.js"), "utf8"), context);
+vm.runInNewContext(fs.readFileSync(path.join(__dirname, "..", "audio-index.js"), "utf8"), context);
 
 for (const language of ["pl", "hu", "lt"]) {
   test(`${language} workshop progresses from pictures to sentence and word form`, () => {
@@ -18,5 +19,9 @@ for (const language of ["pl", "hu", "lt"]) {
     assert.equal(lesson.questions[2].answer, lesson.examples[0][0]);
     assert.equal(lesson.questions[3].answer, lesson.examples[0][0]);
     assert.ok(lesson.questions[4].explanation.includes(lesson.questions[4].answer));
+    for (const text of [lesson.examples[0][0], ...lesson.questions.map(question => question.audioText).filter(Boolean)]) {
+      const key = text.normalize("NFC").trim().toLocaleLowerCase().replace(/[.!?]+$/g, "").trim().replace(/\s+/g," ");
+      assert.ok(context.window.PLC_AUDIO_INDEX[language][key], `missing audio for ${text}`);
+    }
   });
 }

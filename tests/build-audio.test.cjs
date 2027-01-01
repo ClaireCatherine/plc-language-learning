@@ -17,6 +17,7 @@ test("builds sprites and an aligned index, without replacing them on synthesis f
     write("vocabulary.js", 'window.PLC_VOCABULARY = [["Food","water","woda","víz","vanduo"]];');
     write("vocabulary-extra.js", 'window.PLC_EXTRA_NOUNS = {pl:{},hu:{},lt:{}}; window.PLC_NOUN_FORMS = {pl:{},hu:{},lt:{}};');
     write("grammar.js", 'const guide = {gender:{examples:[]},cases:[],verbs:[],drills:[],lessons:[]}; window.PLC_GRAMMAR = {pl:guide,hu:guide,lt:guide};');
+    write("lesson-formats.js", 'function sentenceWorkshop() { return {examples:[["sample sentence","meaning"]],questions:[{audioText:"sample form"}]}; }');
     write("python", `#!/usr/bin/env node
 const fs = require("node:fs");
 if (process.env.FAIL_SPEECH) { console.error("synthesis failed"); process.exit(1); }
@@ -44,6 +45,8 @@ if (process.argv[2] !== "--version") require("node:fs").copyFileSync(process.arg
     const context = { window: {} };
     vm.runInNewContext(fs.readFileSync(path.join(dir, "audio-index.js"), "utf8"), context);
     assert.deepEqual(Array.from(context.window.PLC_AUDIO_INDEX.pl.woda), [0, 0.2]);
+    assert.ok(context.window.PLC_AUDIO_INDEX.pl["sample sentence"]);
+    assert.ok(context.window.PLC_AUDIO_INDEX.pl["sample form"]);
     assert.match(context.window.PLC_AUDIO_VERSION, /^[0-9a-f]{8}$/);
     for (const language of ["pl", "hu", "lt"]) assert.ok(fs.statSync(path.join(dir, "audio", `${language}.mp3`)).size > 0);
 

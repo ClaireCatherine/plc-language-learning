@@ -379,6 +379,7 @@ function openLesson(key, l) {
   lessonIndex=key;currentLesson=l;questionIndex=0;correct=0;firstTry=true;answered=false;studyIndex=0;
   const course=courses[language];
   lessonStudy=[...l.examples];
+  if(l.kind==="words"&&l.rows.some(row=>row[0]==="Drinks"&&row[1]==="coffee"))lessonStudy.push(...sentenceWorkshop(language).examples);
   for(const [prompt,answer,type] of l.exercises){
     if(type!=="gender"&&!lessonStudy.some(([word])=>normalize(word)===normalize(answer)))lessonStudy.push([answer,prompt]);
   }
@@ -502,8 +503,8 @@ function renderSentenceBank(container,input,item) {
   function draw() {
     input.value=selected.map(id=>words.find(word=>word.id===id).word).join(" ");
     container.innerHTML=`<div class="selected-words" aria-label="Selected words">${selected.length?selected.map(id=>{const word=words.find(entry=>entry.id===id);return `<button type="button" data-remove="${id}" aria-label="Remove ${escapeHTML(word.word)}">${escapeHTML(word.word)} ×</button>`;}).join(""):'<span>Tap words to build your sentence</span>'}</div><div class="bank sentence-bank" aria-label="Word bank">${words.map(({word,id})=>`<button type="button" data-word="${id}" ${selected.includes(id)?"disabled":""}>${escapeHTML(word)}</button>`).join("")}</div>`;
-    container.querySelectorAll("[data-word]").forEach(button=>button.onclick=()=>{if(!input.disabled){selected.push(Number(button.dataset.word));draw();}});
-    container.querySelectorAll("[data-remove]").forEach(button=>button.onclick=()=>{if(!input.disabled){selected.splice(selected.indexOf(Number(button.dataset.remove)),1);draw();}});
+    container.querySelectorAll("[data-word]").forEach(button=>button.onclick=()=>{if(!input.disabled){const id=Number(button.dataset.word);selected.push(id);draw();container.querySelector(`[data-remove="${id}"]`).focus();}});
+    container.querySelectorAll("[data-remove]").forEach(button=>button.onclick=()=>{if(!input.disabled){const id=Number(button.dataset.remove);selected.splice(selected.indexOf(id),1);draw();container.querySelector(`[data-word="${id}"]`).focus();}});
   }
   draw();
 }

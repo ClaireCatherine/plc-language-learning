@@ -81,7 +81,6 @@ function buildUnits(lang = language) {
         examples:rows.map(row => [row[column], row[1]]), exercises:[]}
     }))
   }));
-  units[0].nodes.splice(1, 0, {key:"sentence-workshop", icon:"💬", grammar:true, lesson:sentenceWorkshop(lang)});
   grammar.forEach((lesson, i) => units[(i + 1) % units.length].nodes.push({key:i, icon:lesson.icon, grammar:true, lesson}));
   return units;
 }
@@ -101,7 +100,9 @@ function wordQuestions(lesson, lang = language) {
   });
   const translations = shuffled(lesson.rows).map(row => ({prompt:row[1], answer:row[column], type:"translation", direction:`Translate into ${name}`, audioText:row[column]}));
   const genders = lang === "hu" ? [] : lesson.rows.flatMap(row => window.PLC_NOUN_GENDERS[row[1]] ? nounsIn(row[column], lang).slice(0, 1).map(noun => genderQuestion(noun, row[1])) : []);
-  return [...meanings, ...translations, ...shuffled(genders)];
+  const sentencePractice = lesson.rows.some(row => row[0] === "Drinks" && row[1] === "coffee")
+    ? sentenceWorkshop(lang).questions : [];
+  return [...meanings, ...translations, ...shuffled(genders), ...sentencePractice];
 }
 
 /* ---------- Garden ---------- */

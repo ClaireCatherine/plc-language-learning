@@ -1,1 +1,24 @@
-{"version":1,"lessons":[]}
+{
+  "version": 1,
+  "lessons": [
+    {
+      "id": "ece93135-3e2d-401f-bf37-0ca148d3c953",
+      "title": "Words I learned",
+      "language": "pl",
+      "description": "",
+      "items": [
+        {
+          "type": "word",
+          "prompt": "Gwiazda",
+          "answer": "Star",
+          "detail": "Feminine",
+          "choices": [
+            "Bee",
+            "House",
+            "Giant"
+          ]
+        }
+      ]
+    }
+  ]
+}

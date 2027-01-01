@@ -11,7 +11,7 @@ const page = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const courseMatch = page.match(/const courses = (\{[\s\S]*?\n\});\nconst \$ =/);
 if (!courseMatch) throw new Error("Could not read course lessons from index.html");
 
-const context = { window: {} };
+const context = vm.createContext({ window: {} });
 vm.runInNewContext(fs.readFileSync(path.join(root, "vocabulary.js"), "utf8"), context);
 vm.runInNewContext(fs.readFileSync(path.join(root, "vocabulary-extra.js"), "utf8"), context);
 vm.runInNewContext(fs.readFileSync(path.join(root, "grammar.js"), "utf8"), context);
@@ -21,6 +21,10 @@ const missingOnly = process.argv.includes("--missing-only");
 if (missingOnly) vm.runInNewContext(fs.readFileSync(path.join(root, "audio-index.js"), "utf8"), context);
 const courses = vm.runInNewContext(`(${courseMatch[1]})`);
 const languages = ["pl", "hu", "lt"];
+for (const file of ["sentences.js", "words.js", "home.js"]) {
+  if (fs.existsSync(path.join(root, file))) vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), context);
+}
+Object.assign(context, { courses, normalize, lessonsFor: lang => [...courses[lang].lessons, ...context.window.PLC_GRAMMAR[lang].lessons] });
 const audioIndex = {};
 const python = process.env.PIPER_PYTHON || "python3";
 if (!process.env.PIPER_VOICES || !process.env.REGINUTE_DIR) {
@@ -67,9 +71,15 @@ function collect(language, texts) {
     for (const [example] of lesson.examples) add(example);
     for (const [, answer, type] of lesson.exercises) if(type!=="gender")add(answer);
   }
-  const workshop = context.sentenceWorkshop(language);
-  for (const [example] of workshop.examples) add(example);
-  for (const question of workshop.questions) add(question.audioText);
+  for (const entry of Object.values(context.window.PLC_SENTENCES || {})) add(entry[column - 1]);
+  // Word-form answers are chosen from the dictionary in the same way the lessons choose them.
+  const glossaryFile = path.join(root, "glossary", `${language}.json`);
+  if (context.buildUnits && fs.existsSync(glossaryFile)) {
+    const glossary = JSON.parse(fs.readFileSync(glossaryFile, "utf8"));
+    for (const { lesson } of context.buildUnits(language).flatMap(unit => unit.nodes)) {
+      for (const question of context.formQuestions(context.lessonEntries(glossary, lesson, language), language)) add(question.audioText);
+    }
+  }
 
   for (const [key, text] of unique) if(!missingOnly||!context.window.PLC_AUDIO_INDEX[language]?.[key])texts.push([key, text]);
 }

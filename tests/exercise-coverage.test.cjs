@@ -11,7 +11,7 @@ const context = {
   localStorage: { getItem: () => null },
   normalize: text => text.normalize("NFC").trim().toLocaleLowerCase().replace(/[.!?]+$/g, "").trim().replace(/\s+/g, " ")
 };
-for (const file of ["vocabulary.js", "vocabulary-extra.js", "grammar.js", "intermediate.js", "audio-index.js", "audio-extra-index.js", "lesson-formats.js"]) {
+for (const file of ["vocabulary.js", "vocabulary-extra.js", "grammar.js", "intermediate.js", "audio-index.js", "audio-extra-index.js", "lesson-formats.js", "sentences.js", "words.js"]) {
   vm.runInNewContext(fs.readFileSync(path.join(root, file), "utf8"), context);
 }
 const courseMatch = page.match(/const courses = (\{[\s\S]*?\n\});\nconst \$ =/);
@@ -21,10 +21,13 @@ context.lessonsFor = language => [...context.courses[language].lessons, ...conte
 vm.runInNewContext(fs.readFileSync(path.join(root, "home.js"), "utf8"), context);
 
 for (const [language, column] of [["pl", 2], ["hu", 3], ["lt", 4]]) {
-  test(`${language} vocabulary lessons include choices and typing throughout`, () => {
+  const glossary = JSON.parse(fs.readFileSync(path.join(root, "glossary", `${language}.json`), "utf8"));
+  const nodes = () => context.buildUnits(language).flatMap(unit => unit.nodes);
+
+  test(`${language} vocabulary lessons include pictures, choices and typing`, () => {
     context.language = language;
-    for (const node of context.buildUnits(language).flatMap(unit => unit.nodes).filter(node => node.lesson.kind === "words")) {
-      const questions = context.wordQuestions(node.lesson, language);
+    for (const node of nodes().filter(node => node.lesson.kind === "words")) {
+      const questions = context.wordQuestions(node.lesson, language, glossary);
       for (const row of node.lesson.rows) {
         assert.ok(questions.some(question => question.prompt === row[1] && question.answer === row[column] && ["bank", "choice"].includes(question.type)), `missing bank: ${row[1]}`);
         assert.ok(questions.some(question => question.prompt === row[1] && question.answer === row[column] && question.type === "typing"), `missing typing: ${row[1]}`);
@@ -33,17 +36,26 @@ for (const [language, column] of [["pl", 2], ["hu", 3], ["lt", 4]]) {
       for (const question of questions.filter(question => question.type === "picture")) {
         assert.equal(question.options.length, 4);
         assert.equal(new Set(question.options.map(option => option[1])).size, 4);
-        assert.equal(question.options.filter(option => option[0] === question.answer).length, 1);
+        assert.equal(question.options.filter(option => option[2] === question.answer).length, 1);
       }
-      for (const question of questions.filter(question => question.type === "form")) {
-        assert.ok(question.explanation && audioExists(language, question.answer), `missing form explanation or audio: ${question.answer}`);
+      for (const question of questions.filter(question => question.type === "meaning")) {
+        assert.ok(question.options.includes(question.answer) && question.options.length > 1, question.prompt);
       }
-      const related = context.relatedSentence(node.lesson, language);
-      if (related && !node.lesson.rows.some(row => row[0] === "Drinks" && row[1] === "coffee")) {
-        assert.ok(questions.some(question => question.type === "bank" && question.answer === related.target));
-        assert.ok(questions.some(question => question.type === "typing" && question.answer === related.target));
-        assert.ok(audioExists(language, related.target), `missing sentence audio: ${related.target}`);
-      }
+    }
+  });
+
+  test(`${language} every lesson practises a sentence and a word form with audio`, () => {
+    context.language = language;
+    for (const node of nodes()) {
+      const questions = node.lesson.kind === "words"
+        ? context.wordQuestions(node.lesson, language, glossary)
+        : context.grammarQuestions(node.key, node.lesson, language, glossary);
+      const forms = questions.filter(question => question.tables);
+      assert.ok(forms.length, `no word form: ${node.key}`);
+      for (const question of forms) assert.ok(audioExists(language, question.answer), `missing form audio: ${question.answer}`);
+      const sentence = context.lessonSentence(node.lesson, language);
+      assert.ok(questions.some(question => question.type === "typing" && question.answer === sentence.target), `no sentence: ${node.key}`);
+      assert.ok(audioExists(language, sentence.target), `missing sentence audio: ${sentence.target}`);
     }
   });
 
@@ -63,15 +75,12 @@ for (const [language, column] of [["pl", 2], ["hu", 3], ["lt", 4]]) {
     }
   });
 
-  test(`${language} related vocabulary forms are introduced with an explanation`, () => {
-    const node = context.buildUnits(language).flatMap(unit => unit.nodes)
-      .find(node => node.lesson.kind === "words" && node.lesson.rows.some(row => row[1] === "coffee"));
-    const expected = { pl: "kawę", hu: "kávét", lt: "kavą" }[language];
-    const forms = context.wordFormQuestions(node.lesson, language);
-    assert.ok(forms.some(question => question.answer === expected && question.explanation));
-    assert.equal(new Set(forms.map(question => context.normalize(question.answer))).size, forms.length);
-  });
 }
+
+test("sentence grammar names the case that was used", () => {
+  const glossary = JSON.parse(fs.readFileSync(path.join(root, "glossary", "pl.json"), "utf8"));
+  assert.match(context.explainSentence(glossary, "Piję kawę.", "pl"), /kawę: accusative of “kawa”/);
+});
 
 function audioExists(language, text) {
   const key = context.normalize(text);

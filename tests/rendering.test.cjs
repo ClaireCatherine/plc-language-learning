@@ -64,7 +64,7 @@ test("the hub renders the word list and grammar guide only when needed", () => {
 test("returning home resets the unit jump so the same unit can be selected again", () => {
   const elements = {};
   const $ = id => elements[id] ||= { value: "3", classList: { add() {}, remove() {} }, replaceChildren() {} };
-  const context = { $, stopAudio() {}, setActiveTool() {}, renderHome() {}, window: { scrollTo() {} } };
+  const context = { $, stopAudio() {}, closeWord() {}, setActiveTool() {}, renderHome() {}, window: { scrollTo() {} } };
   loadFunction("function showHome()", '$("global-language").onchange', context);
   context.showHome();
   assert.equal($("unit-jump").value, "");

@@ -147,11 +147,6 @@ function grammarNote(entry, lang = language) {
     (object !== "–" ? ` As the object of a verb it is “${object}” (accusative); to say “of it” or “none of it” use “${of}” (genitive).` : "");
 }
 
-function grammarTip(entries, lang = language) {
-  return entries.map(entry => `<section class="tip-word"><h3>${entry.pos === "V" ? "Conjugation" : "Grammatical cases"}: <span class="tl">${escapeHTML(entry.lemma)}</span></h3><p>${escapeHTML(grammarNote(entry, lang))}</p>
-    <details><summary>${entry.pos === "V" ? "See conjugation forms" : "See case forms"}</summary>${formTables(entry, lang)}</details></section>`).join("");
-}
-
 // "Change the word form" questions built from the dictionary tables.
 function formQuestions(entries, lang = language) {
   return entries.flatMap(entry => {
@@ -190,14 +185,21 @@ function explainSentence(glossary, text, lang = language) {
     const is = form => form.toLocaleLowerCase() === word;
     let use = "";
     if (entry.pos === "N") {
-      const row = entry.cases.find(cells => is(cells[1]) || is(cells[2]));
-      if (row) use = `${row[0].toLocaleLowerCase().replace(/ \(.*/, "")}${is(row[1]) ? "" : ", plural"} of “${entry.lemma}” (${entry.m})`;
+      const rows = entry.cases.filter(cells => is(cells[1]) || is(cells[2]));
+      if (rows.length === 1) {
+        const row = rows[0];
+        use = `${row[0].toLocaleLowerCase().replace(/ \(.*/, "")}${is(row[2]) && !is(row[1]) ? ", plural" : ""} of “${entry.lemma}” (${entry.m})`;
+      }
     } else {
+      const matches = [];
       for (const [title, forms] of entry.tables) {
-        const person = forms.findIndex(form => form.split(/[\s/]+/).some(is));
-        if (person < 0) continue;
+        forms.forEach((form, person) => {
+          if (form.split(/[\s/]+/).some(is)) matches.push({title, person});
+        });
+      }
+      if (matches.length === 1) {
+        const {title, person} = matches[0];
         use = `${ENGLISH_PERSONS[person]} form, ${title.toLocaleLowerCase().replace(/ \(.*/, "")}, of “${entry.lemma}” (${entry.m})`;
-        break;
       }
     }
     if (use && !is(entry.lemma)) notes.push(`${match[0]}: ${use}.`);

@@ -15,7 +15,7 @@
   .question-prompt{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.question-prompt .question{flex:1;overflow-wrap:anywhere}.question-audio{flex:none;border:1px solid #e2eae0;background:#fff;color:#55795c;border-radius:9px;padding:9px 11px;font-size:12px}.audio-status{min-height:16px;color:#8e9a91;font-size:10px;margin:5px 0}.round-type{display:inline-flex;padding:5px 8px;border-radius:99px;background:#eff5e9;color:#557650;font-size:10px;font-weight:700}.source-note{font-size:10px;color:#99a59b;line-height:1.5;margin:16px 0 0}
   :root{--ink:#302c46;--green:#6654be;--dark:#3e327e;--line:#e9e3f3}body{background:#f8f6ff}.sidebar{background:#fff;border-color:#ede7f7}.brand-icon,.primary,.hub-nav{background:#6654be}.primary:hover{background:#51419f}.nav-button.active{background:#f1edff;color:#5744ad}.hero{background:linear-gradient(115deg,#e8dfff,#f8e7f2);border:1px solid #e8def8}.hero .eyebrow,.hero h2{color:#51418a}.hero p{color:#766b91}.sun{background:#ffe5a7}.hill{background:#c9b9ee}.hill.two{background:#ad9cdd}.panel,.lesson-card{border-color:#eee8f5;box-shadow:0 6px 24px #44317b0b}.bar span{background:linear-gradient(90deg,#8571dd,#d19ecf)}.lesson-grid{display:flex;flex-direction:column;position:relative;gap:16px;padding:6px 0 12px}.lesson-grid:before{content:"";position:absolute;left:40px;top:15px;bottom:40px;border-left:3px dashed #ded4f3}.lesson-card{position:relative;min-height:0;margin-left:20px;padding:16px 18px 16px 70px;border-radius:18px}.lesson-card:nth-child(even){margin-left:60px}.lesson-card .card-top{position:absolute;left:-19px;top:15px}.lesson-card .lesson-icon{width:62px;height:62px;border:5px solid #f8f6ff;box-shadow:0 5px 0 #dbd0ee;border-radius:22px;font-size:25px}.lesson-card .card-number{display:none}.lesson-card h3{margin:0 0 5px;font-size:17px}.lesson-card .card-footer{margin-top:10px}.lesson-card .card-footer strong{color:#6852b8}.bank{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}.bank button,.gender-options button{background:#f4f0ff;border:1px solid #dfd6f4;border-radius:10px;color:#554492;padding:9px 12px;font-weight:700;font-size:13px}.bank button:disabled{opacity:.42}.gender-options{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.conjugation-table{width:100%;border-collapse:collapse}.conjugation-table th,.conjugation-table td{text-align:left;padding:7px;border-bottom:1px solid #eee8f5}.conjugation-table input{width:100%;min-width:0;margin:0}.conjugation-table .incorrect{border-color:#d27872;background:#fff5f4}.conjugation-table .correct{border-color:#7bb99b;background:#f2fbf6}.conjugation-table label{font-size:12px}.practice-top h2{color:#4d4087}.topbar{background:#fffc}.question-label{color:#8174ab}.answer{border-color:#ded6ef}.keys button{background:#f3efff;color:#63529b}@media(max-width:570px){.lesson-card:nth-child(even){margin-left:40px}.lesson-grid:before{left:34px}.conjugation-table th,.conjugation-table td{padding:5px}}
 </style>
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=lesson-sync-1">
 </head>
 <body>
 <div class="app">
@@ -69,16 +69,17 @@
   </main>
 </div>
 <script src="vocabulary.js"></script>
-<script src="grammar.js"></script>
+<script src="grammar.js?v=lesson-sync-2"></script>
 <script src="audio-index.js"></script>
-<script src="audio-extra-index.js"></script>
+<script src="audio-extra-index.js?v=lesson-sync-1"></script>
 <script src="vocabulary-extra.js"></script>
 <script src="garden.js"></script>
 <script src="intermediate.js"></script>
 <script src="lesson-formats.js"></script>
 <script src="sentences.js"></script>
-<script src="words.js"></script>
-<script src="home.js"></script>
+<script src="words.js?v=lesson-sync-1"></script>
+<script src="grammar-tips.js?v=lesson-sync-1"></script>
+<script src="home.js?v=lesson-sync-1"></script>
 <script>
 const courses = {
   pl: {name:"Polish", flag:"🇵🇱", locale:"pl-PL", keys:"ąćęłńóśźż", lessons:[
@@ -369,10 +370,9 @@ async function openLesson(key, l) {
   renderTip(l,lang,glossary);
 }
 function tipHTML(lesson,lang,glossary) {
-  const entries=lesson.kind==="words"?lessonEntries(glossary,lesson,lang):[];
   const sentence=lessonSentence(lesson,lang);
   const line=(target,english)=>`<div class="tip-example"><span><strong class="tl">${escapeHTML(target)}</strong><small>${escapeHTML(english)}</small></span><button type="button" class="audio" data-tip-speech="${escapeHTML(target)}" aria-label="Listen to ${escapeHTML(target)}">▶</button></div>`;
-  return `${lesson.kind==="words"?"":`<h3>${escapeHTML(lesson.subtitle)}</h3><p>${escapeHTML(lesson.intro)}</p>${lesson.examples.map(([target,english])=>line(target,english)).join("")}`}${grammarTip(entries,lang)}${sentence?`<h3>Lesson sentence</h3>${line(sentence.target,sentence.english)}`:""}<p class="notice">Tap any underlined word to see its meaning and forms.</p>`;
+  return `${lesson.kind==="words"?"":`<section class="tip-word"><h3>${escapeHTML(lesson.title)}</h3><p>${escapeHTML(lesson.intro)}</p><details><summary>Lesson examples</summary>${lesson.examples.map(([target,english])=>line(target,english)).join("")}</details></section>`}${sentence?`<h3 class="tip-heading">Example in this lesson</h3>${line(sentence.target,sentence.note?`${sentence.english} (${sentence.note})`:sentence.english)}`:""}${grammarTip(lesson,lang,glossary)}<p class="notice">Tap any underlined word to see its meaning and forms.</p>`;
 }
 function renderTip(lesson,lang,glossary) {
   lessonTip=tipHTML(lesson,lang,glossary);

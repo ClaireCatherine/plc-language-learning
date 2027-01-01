@@ -72,14 +72,42 @@ test("returning home resets the unit jump so the same unit can be selected again
 
 test("grammar lesson tips show their own rule and examples rather than unrelated dictionary forms", () => {
   const context = {
-    lessonEntries() { throw new Error("grammar lessons should not add dictionary tips"); },
-    lessonSentence: () => null, grammarTip: entries => entries.map(entry => entry.lemma).join(""),
+    lessonSentence: () => null, grammarTip: () => "",
     escapeHTML: value => value
   };
   loadFunction("function tipHTML(", "function renderTip(", context);
-  const html = context.tipHTML({kind:"grammar", subtitle:"Dative", intro:"Use the dative for a recipient.",
+  const html = context.tipHTML({kind:"grammar", title:"Dative", intro:"Use the dative for a recipient.",
     examples:[["pomagam mamie", "I help my mother"]]}, "pl", {});
   assert.match(html, /Dative/);
   assert.match(html, /Use the dative for a recipient/);
   assert.match(html, /pomagam mamie/);
+});
+
+test("word bank adds and removes individual repeated words", () => {
+  const container = {
+    set innerHTML(html) {
+      this.words = [...html.matchAll(/data-word="(\d+)"/g)].map(([, id]) => ({ dataset: { word: id } }));
+      this.selected = [...html.matchAll(/data-remove="(\d+)"/g)].map(([, id]) => ({ dataset: { remove: id } }));
+    },
+    querySelectorAll(selector) { return selector === "[data-word]" ? this.words : this.selected; }
+  };
+  const context = {
+    shuffled: items => items, tokenize: text => text.replace(/[.!?,;]+/g, "").split(/\s+/),
+    escapeHTML: text => text, annotate() {}
+  };
+  loadFunction("function renderSentenceBank(", "function finishAnswer(", context);
+  const input = { value: "", disabled: false };
+  context.renderSentenceBank(container, input, { answer: "My name is my name.", distractors: ["your"], english: true });
+  container.words[0].onclick();
+  container.words[1].onclick();
+  container.words[0].onclick();
+  assert.equal(input.value, "My name");
+  container.words[3].onclick();
+  container.words[4].onclick();
+  assert.equal(input.value, "My name my name");
+  container.selected[1].onclick();
+  assert.equal(input.value, "My my name");
+  input.disabled = true;
+  container.words[2].onclick();
+  assert.equal(input.value, "My my name");
 });

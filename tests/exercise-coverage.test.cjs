@@ -11,7 +11,7 @@ const context = {
   localStorage: { getItem: () => null },
   normalize: text => text.normalize("NFC").trim().toLocaleLowerCase().replace(/[.!?]+$/g, "").trim().replace(/\s+/g, " ")
 };
-for (const file of ["vocabulary.js", "vocabulary-extra.js", "grammar.js", "intermediate.js", "audio-index.js", "audio-extra-index.js", "lesson-formats.js", "sentences.js", "words.js"]) {
+for (const file of ["vocabulary.js", "vocabulary-extra.js", "grammar.js", "intermediate.js", "audio-index.js", "audio-extra-index.js", "lesson-formats.js", "sentences.js", "words.js", "grammar-tips.js"]) {
   vm.runInNewContext(fs.readFileSync(path.join(root, file), "utf8"), context);
 }
 const courseMatch = page.match(/const courses = (\{[\s\S]*?\n\});\nconst \$ =/);
@@ -44,26 +44,18 @@ for (const [language, column] of [["pl", 2], ["hu", 3], ["lt", 4]]) {
     }
   });
 
-  test(`${language} lesson practice stays tied to its material`, () => {
+  test(`${language} every lesson practises a sentence and a word form with audio`, () => {
     context.language = language;
     for (const node of nodes()) {
       const questions = node.lesson.kind === "words"
         ? context.wordQuestions(node.lesson, language, glossary)
         : context.grammarQuestions(node.key, node.lesson, language, glossary);
       const forms = questions.filter(question => question.tables);
+      assert.ok(forms.length, `no word form: ${node.key}`);
       for (const question of forms) assert.ok(audioExists(language, question.answer), `missing form audio: ${question.answer}`);
       const sentence = context.lessonSentence(node.lesson, language);
-      if (node.lesson.kind === "words") {
-        assert.ok(sentence, `no sentence: ${node.key}`);
-        assert.ok(questions.some(question => question.type === "typing" && question.answer === sentence.target), `no sentence: ${node.key}`);
-        assert.ok(audioExists(language, sentence.target), `missing sentence audio: ${sentence.target}`);
-        const lessonEntries = context.lessonWords(glossary, context.lessonTexts(node.lesson, language));
-        assert.ok(forms.every(question => lessonEntries.some(entry => entry.key === question.tables)), `unrelated word form: ${node.key}`);
-      } else {
-        assert.equal(sentence, null);
-        assert.ok(questions.every(question => node.lesson.exercises.some(([prompt, answer]) => question.type === "meaning"
-          ? answer === question.prompt && prompt === question.answer : answer === question.answer)), `unrelated exercise: ${node.key}`);
-      }
+      assert.ok(questions.some(question => question.type === "typing" && question.answer === sentence.target), `no sentence: ${node.key}`);
+      assert.ok(audioExists(language, sentence.target), `missing sentence audio: ${sentence.target}`);
     }
   });
 
@@ -88,6 +80,38 @@ for (const [language, column] of [["pl", 2], ["hu", 3], ["lt", 4]]) {
 test("sentence grammar names the case that was used", () => {
   const glossary = JSON.parse(fs.readFileSync(path.join(root, "glossary", "pl.json"), "utf8"));
   assert.match(context.explainSentence(glossary, "Piję kawę.", "pl"), /kawę: accusative of “kawa”/);
+  assert.doesNotMatch(context.explainSentence(glossary, "Mam brata.", "pl"), /brata: genitive/);
+});
+
+test("sentence translations are built word by word and tips use the same lesson", () => {
+  const glossary = JSON.parse(fs.readFileSync(path.join(root, "glossary", "pl.json"), "utf8"));
+  const node = context.buildUnits("pl").flatMap(unit => unit.nodes).find(item => item.key === "w:Useful phrases:1");
+  const question = context.wordQuestions(node.lesson, "pl", glossary)
+    .find(item => item.prompt === "Mam na imię Anna." && item.answer === "My name is Anna.");
+  assert.equal(question.type, "bank");
+  assert.deepEqual(Array.from(vm.runInNewContext('tokenize("My name is Anna.")', context)), ["My", "name", "is", "Anna"]);
+  const entries = context.lessonWords(glossary, context.lessonTexts(node.lesson, "pl"));
+  assert.deepEqual(Array.from(entries, entry => entry.lemma), ["imię", "mieć"]);
+  context.escapeHTML = text => String(text);
+  context.language = "pl";
+  const tip = context.grammarTip(node.lesson, "pl", glossary);
+  assert.match(tip, /<h3>Conjugation<\/h3>/);
+  assert.match(tip, /mieć<\/span>[^]*?Type 3/);
+  assert.match(tip, /z \(from\) → Genitive<em>In this lesson: z Anglii/);
+  assert.match(tip, /set phrases\) → Accusative<em>In this lesson: na imię/);
+  assert.doesNotMatch(tip, /z \(with\) → Instrumental<em>/);
+});
+
+test("grammar lesson sentence practice uses the lesson's own examples", () => {
+  const lessons = context.lessonsFor("pl");
+  for (const [title, target] of [
+    ["Meet the accusative", "Mam kawę."],
+    ["Talking about yesterday", "czytałem"],
+    ["Calling someone by name", "Anno, jak się masz?"]
+  ]) {
+    const lesson = lessons.find(item => item.title === title);
+    assert.equal(context.lessonSentence(lesson, "pl").target, target);
+  }
 });
 
 function audioExists(language, text) {

@@ -70,6 +70,19 @@ test("returning home resets the unit jump so the same unit can be selected again
   assert.equal($("unit-jump").value, "");
 });
 
+test("grammar lesson tips show their own rule and examples rather than unrelated dictionary forms", () => {
+  const context = {
+    lessonSentence: () => null, grammarTip: () => "",
+    escapeHTML: value => value
+  };
+  loadFunction("function tipHTML(", "function renderTip(", context);
+  const html = context.tipHTML({kind:"grammar", title:"Dative", intro:"Use the dative for a recipient.",
+    examples:[["pomagam mamie", "I help my mother"]]}, "pl", {});
+  assert.match(html, /Dative/);
+  assert.match(html, /Use the dative for a recipient/);
+  assert.match(html, /pomagam mamie/);
+});
+
 test("word bank adds and removes individual repeated words", () => {
   const container = {
     set innerHTML(html) {

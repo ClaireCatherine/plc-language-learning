@@ -12,6 +12,7 @@
   const TYPES = {word: "Word", noun: "Noun & gender", sentence: "Sentence", conjugation: "Verb conjugation / tense", question: "Custom question", note: "Grammar note"};
   const LANGUAGES = {pl: "Polish", hu: "Hungarian", lt: "Lithuanian", other: "Other"};
   const normalize = value => value.normalize("NFC").trim().toLocaleLowerCase().replace(/[.!?]+$/g, "").replace(/\s+/g, " ");
+  const bankWords = item => [item.answer, ...(item.choices || [])].flatMap(value => value.trim().split(/\s+/).filter(Boolean));
   const encode = bytes => {
     let binary = "";
     for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
@@ -73,7 +74,7 @@
     return next;
   }
 
-  if (typeof module !== "undefined" && module.exports) module.exports = {mergeLesson, normalize, publish};
+  if (typeof module !== "undefined" && module.exports) module.exports = {mergeLesson, normalize, publish, bankWords};
   if (typeof document === "undefined") return;
 
   const $ = id => document.getElementById(id);
@@ -147,7 +148,7 @@
     if (questions.length) {
       const actions = el("div", undefined, "controls");
       actions.append(button("Start typing test", () => renderQuiz(lesson, questions, "typing"), ""));
-      if (questions.some(item => item.choices?.length)) actions.append(button("Start word bank", () => renderQuiz(lesson, questions.filter(item => item.choices?.length), "bank")));
+      actions.append(button("Start word bank", () => renderQuiz(lesson, questions, "bank")));
       container.append(actions);
     }
     show("study");
@@ -189,11 +190,34 @@
         answerForm.addEventListener("submit", event => {event.preventDefault(); finish(input.value);});
         controls.append(answerForm);
       } else {
-        const choices = [...new Set([item.answer, ...item.choices])];
+        const choices = bankWords(item).map((word, id) => ({word, id}));
         for (let i = choices.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1)); [choices[i], choices[j]] = [choices[j], choices[i]];
         }
-        for (const choice of choices) controls.append(button(choice, () => finish(choice)));
+        const selected = [];
+        const answer = el("div", undefined, "controls");
+        answer.setAttribute("aria-label", "Selected words");
+        const bank = el("div", undefined, "controls");
+        bank.setAttribute("aria-label", "Word bank");
+        const draw = () => {
+          answer.replaceChildren();
+          if (!selected.length) answer.append(el("p", "Tap words to build your answer.", "muted"));
+          for (const id of selected) {
+            const word = choices.find(choice => choice.id === id);
+            answer.append(button(`${word.word} ×`, () => {selected.splice(selected.indexOf(id), 1); draw();}));
+          }
+          bank.replaceChildren();
+          for (const choice of choices) {
+            const tile = button(choice.word, () => {selected.push(choice.id); draw();});
+            tile.disabled = selected.includes(choice.id);
+            bank.append(tile);
+          }
+        };
+        draw();
+        controls.append(answer, bank, button("Check", () => {
+          if (!selected.length) {feedback.textContent = "Tap words to build your answer first."; return;}
+          finish(selected.map(id => choices.find(choice => choice.id === id).word).join(" "));
+        }, ""));
       }
       container.append(controls, feedback, next);
     }

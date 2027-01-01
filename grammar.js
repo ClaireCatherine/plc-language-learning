@@ -1,5 +1,20 @@
 window.PLC_GRAMMAR = {
   pl: {
+    conjugationIntro: "Polish verbs change according to the person doing the action. Four common present-tense patterns are grouped by their I and you singular endings; individual verbs can have stem changes or be irregular.",
+    conjugationPatterns: [
+      ["-ę / -esz", "pisać (to write): piszę, piszesz"],
+      ["-ę / -isz or -ysz", "mówić (to speak): mówię, mówisz"],
+      ["-am / -asz", "czytać (to read): czytam, czytasz"],
+      ["-em / -esz", "umieć (to know how): umiem, umiesz"]
+    ],
+    caseIntro: "Cases show a noun's role in a sentence. Verbs and prepositions can require a particular case; some prepositions take different cases depending on meaning.",
+    caseTriggers: {
+      Genitive:"After bez (without), use the genitive: bez kawy (without coffee). Negation can also trigger it: nie mam kawy (I have no coffee).",
+      Dative:"The verb pomagać (to help) takes the dative: pomagam kobiecie (I help the woman).",
+      Accusative:"A direct object often takes the accusative: mam kawę (I have coffee). Movement into a place after w can also take it: idę w las (I am going into the forest).",
+      Instrumental:"After z meaning 'with', use the instrumental: z kobietą (with a woman).",
+      Locative:"After w meaning location, use the locative: w domu (at home). The preposition o (about) also takes it: o kobiecie (about a woman)."
+    },
     gender: {
       title: "Polish has three grammatical genders",
       note: "Singular nouns are masculine, feminine, or neuter. Adjectives and past-tense forms often agree with gender. Endings are clues, not guarantees; learn each noun with its gender.",

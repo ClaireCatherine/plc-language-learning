@@ -1,4 +1,4 @@
-/* Carefully chosen images and sentence examples; not every vocabulary item is picturable. */
+/* Pictures for the four-picture exercise; abstract words are practised without one. */
 window.PLC_PICTURES = {
   bread:"🍞", cheese:"🧀", egg:"🥚", apple:"🍎", potato:"🥔", soup:"🍲",
   meat:"🥩", fish:"🐟", rice:"🍚", water:"💧", coffee:"☕", tea:"🫖",
@@ -14,48 +14,59 @@ window.PLC_PICTURES = {
   socks:"🧦", umbrella:"☂️", scarf:"🧣", glove:"🧤", tie:"👔", backpack:"🎒",
   chair:"🪑", window:"🪟", lamp:"💡", shower:"🚿", soap:"🧼", spoon:"🥄",
   fork:"🍴", knife:"🔪", cup:"🥤", snow:"❄️", wind:"💨", cloud:"☁️",
-  rainbow:"🌈", lightning:"⚡", bottle:"🍾", baby:"👶"
+  rainbow:"🌈", lightning:"⚡", bottle:"🍾", baby:"👶",
+  "family":"👨‍👩‍👧", "mother":"👩", "father":"👨", "child":"🧒", "woman":"👩‍🦰", "man":"🧔",
+  "grandmother":"👵", "grandfather":"👴", "daughter":"👧", "son":"👦", "bride":"👰", "groom":"🤵",
+  "wedding":"💒", "friend (male)":"🙋‍♂️", "sugar":"🍬", "butter":"🧈", "salt":"🧂", "onion":"🧅",
+  "garlic":"🧄", "carrot":"🥕", "tomato":"🍅", "cucumber":"🥒", "banana":"🍌", "strawberry":"🍓",
+  "honey":"🍯", "breakfast":"🍳", "chocolate":"🍫", "cake":"🍰", "lemon":"🍋", "pear":"🍐",
+  "pasta":"🍝", "sausage":"🌭", "salad":"🥗", "sandwich":"🥪", "pancake":"🥞", "dumplings":"🥟",
+  "yogurt":"🥣", "ice cream":"🍨", "cookie":"🍪", "candy":"🍭", "jam":"🫙", "nut":"🌰",
+  "corn":"🌽", "beans":"🫘", "house / home":"🏠", "table":"🍽️", "mirror":"🪞", "plate":"🍽️",
+  "stairs":"🪜", "sofa":"🛋️", "bathtub":"🛁", "toilet":"🚽", "broom":"🧹", "bucket":"🪣",
+  "candle":"🕯️", "vase":"🏺", "clock":"🕰️", "teddy":"🧸", "toy":"🧸", "doll":"🪆",
+  "ball":"⚽", "city":"🏙️", "shop":"🏪", "station":"🚉", "ticket":"🎫", "hotel":"🏨",
+  "restaurant":"🍴", "bicycle":"🚲", "airplane":"✈️", "boat":"⛵", "road":"🛣️", "map":"🗺️",
+  "passport":"🛂", "suitcase":"🧳", "taxi":"🚕", "tram":"🚋", "metro":"🚇", "lorry / truck":"🚚",
+  "motorcycle":"🏍️", "ship":"🚢", "tent":"⛺", "wheel":"🛞", "morning":"🌅", "forest":"🌲",
+  "tree":"🌳", "flower":"🌸", "grass":"🌿", "leaf":"🍃", "river":"🏞️", "sea":"🌊",
+  "mountain":"⛰️", "island":"🏝️", "star":"⭐", "moon":"🌙", "earth":"🌍", "fire":"🔥",
+  "stone":"🪨", "ice":"🧊", "volcano":"🌋", "desert":"🏜️", "beach":"🏖️", "rose":"🌹",
+  "tulip":"🌷", "daisy":"🌼", "book":"📕", "pen":"🖊️", "notebook":"📓", "paper":"📄",
+  "school":"🏫", "teacher":"🧑‍🏫", "student":"🧑‍🎓", "computer":"💻", "phone":"📱", "office":"🏢",
+  "pencil":"✏️", "letter (mail)":"✉️", "music":"🎵", "song":"🎶", "game":"🎮", "calendar":"📅",
+  "newspaper":"📰", "scissors":"✂️", "money":"💰", "coin":"🪙", "idea":"💡", "park":"🏞️",
+  "library":"📚", "hospital":"🏥", "pharmacy":"💊", "bank":"🏦", "museum":"🏛️", "bridge":"🌉",
+  "church":"⛪", "post office":"🏤", "theater":"🎭", "cinema":"🎬", "police":"👮", "bakery":"🥖",
+  "castle":"🏰", "fountain":"⛲", "zoo":"🦓", "factory":"🏭", "traffic light":"🚦", "nose":"👃",
+  "foot":"🦶", "heart":"❤️", "tooth":"🦷", "mouth":"👄", "ear":"👂", "hair":"💇",
+  "arm":"💪", "finger":"☝️", "hand":"✋", "eye":"👁️", "leg":"🦵", "bone":"🦴",
+  "blood":"🩸", "brain":"🧠", "lung":"🫁", "tongue":"👅", "pill":"💊", "injection":"💉",
+  "ambulance":"🚑", "toothbrush":"🪥", "glasses (spectacles)":"👓", "nurse":"🧑‍⚕️", "doctor":"🩺", "coat":"🧥",
+  "hat / cap":"🧢", "bag":"👜", "boots":"🥾", "jeans":"👖", "shorts":"🩳", "T-shirt":"👕",
+  "blouse":"👚", "suit":"🕴️", "swimsuit":"🩱", "sandals":"👡", "slippers":"🥿", "ring":"💍",
+  "necklace":"📿", "watch (wrist)":"⌚", "wallet":"👛", "spring":"🌱", "summer":"🏖️", "autumn":"🍂",
+  "winter":"⛄", "storm":"⛈️", "fog":"🌫️", "temperature":"🌡️", "it is snowing":"🌨️", "red":"🔴",
+  "blue":"🔵", "green":"🟢", "black":"⚫", "white":"⚪", "orange (color)":"🟠", "purple":"🟣",
+  "brown":"🟤", "chicken":"🐔", "deer":"🦌", "puppy":"🐕", "kitten":"🐈", "donkey":"🫏",
+  "bull":"🐂", "calf":"🐄", "rooster":"🐓", "turkey":"🦃", "swan":"🦢", "crow":"🐦‍⬛",
+  "pigeon":"🕊️", "eagle":"🦅", "parrot":"🦜", "squirrel":"🐿️", "hedgehog":"🦔", "bat":"🦇",
+  "beaver":"🦫", "otter":"🦦", "moose":"🫎", "wild boar":"🐗", "monkey":"🐒", "zebra":"🦓",
+  "camel":"🐫", "kangaroo":"🦘", "crocodile":"🐊", "turtle":"🐢", "lizard":"🦎", "snail":"🐌",
+  "worm":"🪱", "fly (insect)":"🪰", "mosquito":"🦟", "ladybird":"🐞", "dolphin":"🐬", "whale":"🐳",
+  "shark":"🦈", "crab":"🦀", "wing":"🪽", "feather":"🪶", "nest":"🪺", "cook (chef)":"🧑‍🍳",
+  "farmer":"🧑‍🌾", "engineer":"👷", "baker":"🧑‍🍳", "artist":"🧑‍🎨", "singer":"🧑‍🎤", "scientist":"🧑‍🔬",
+  "firefighter":"🧑‍🚒", "police officer":"👮", "pilot":"🧑‍✈️", "mechanic":"🧑‍🔧", "soldier":"🪖", "plum":"🫐",
+  "melon":"🍈", "kiwi":"🥝", "cabbage":"🥬", "lettuce":"🥬", "olive":"🫒", "bell pepper":"🫑",
+  "blueberry":"🫐", "pot":"🍲", "pan":"🍳", "kettle":"🫖", "bowl":"🥣", "teaspoon":"🥄",
+  "jar":"🫙", "box":"📦", "basket":"🧺", "fridge":"🧊", "internet":"🌐", "screen":"🖥️",
+  "keyboard":"⌨️", "computer mouse":"🖱️", "password":"🔑", "message":"💬", "email":"📧", "camera":"📷",
+  "television":"📺", "radio":"📻", "battery":"🔋", "headphones":"🎧", "printer":"🖨️", "football (soccer)":"⚽",
+  "basketball":"🏀", "volleyball":"🏐", "tennis":"🎾", "chess":"♟️", "swimming":"🏊", "skiing":"⛷️",
+  "skates":"⛸️", "guitar":"🎸", "piano":"🎹", "violin":"🎻", "drum":"🥁", "gift":"🎁",
+  "party":"🎉", "fishing":"🎣", "painting (picture)":"🖼️", "love (noun)":"💕", "peace":"🕊️", "time":"⏳",
+  "noon":"🕛", "night":"🌃", "birthday":"🎂", "Christmas":"🎄", "Easter":"🐣", "Poland":"🇵🇱",
+  "Hungary":"🇭🇺", "Lithuania":"🇱🇹", "England":"🏴󠁧󠁢󠁥󠁮󠁧󠁿", "Germany":"🇩🇪", "France":"🇫🇷", "Italy":"🇮🇹",
+  "Spain":"🇪🇸", "Russia":"🇷🇺", "Ukraine":"🇺🇦", "Latvia":"🇱🇻", "Austria":"🇦🇹", "China":"🇨🇳",
+  "Japan":"🇯🇵", "America":"🇺🇸", "Europe":"🇪🇺"
 };
-window.PLC_SENTENCE_WORKSHOPS = {
-  pl: {
-    sentence:"Mam kawę.", english:"I have coffee.", word:"kawa", form:"kawę",
-    note:"Mam means ‘I have’. Kawa changes to kawę in the accusative because it is the direct object of mam.",
-    formPrompt:"Change kawa (coffee) to the object form: Mam ___.",
-    distractors:["wodę", "piję"]
-  },
-  hu: {
-    sentence:"Kérek egy kávét.", english:"I would like a coffee.", word:"kávé", form:"kávét",
-    note:"Kérek means ‘I would like’, and egy means ‘a’. The direct object kávé takes the accusative ending -t, becoming kávét.",
-    formPrompt:"Change kávé (coffee) to the object form: Kérek egy ___.",
-    distractors:["vizet", "iszom"]
-  },
-  lt: {
-    sentence:"Perku kavą.", english:"I am buying coffee.", word:"kava", form:"kavą",
-    note:"Perku means ‘I am buying’. Kava changes to kavą in the accusative because it is the direct object of perku.",
-    formPrompt:"Change kava (coffee) to the object form: Perku ___.",
-    distractors:["vandenį", "geriu"]
-  }
-};
-
-function sentenceWorkshop(lang) {
-  const data = window.PLC_SENTENCE_WORKSHOPS[lang];
-  const english = data.english;
-  return {
-    title:"Build a sentence", subtitle:"Pictures, sentences & word forms", kind:"workshop",
-    intro:"Meet a sentence, then build it, type it and discover why a word changes its form.",
-    examples:[[data.sentence, english]],
-    exercises:[],
-    questions:[
-      {type:"picture", direction:"Select the correct image", prompt:data.word, answer:"coffee", audioText:data.word,
-        options:[["coffee","☕"],["bread","🍞"],["apple","🍎"],["milk","🥛"]]},
-      {type:"bank", direction:"Build the English sentence", prompt:data.sentence, answer:english,
-        audioText:data.sentence, distractors:["tea","water"], explanation:data.note},
-      {type:"bank", direction:"Build the sentence in your new language", prompt:english, answer:data.sentence,
-        distractors:data.distractors, explanation:data.note},
-      {type:"typing", direction:"Type the sentence in your new language", prompt:english, answer:data.sentence,
-        audioText:data.sentence, explanation:data.note},
-      {type:"case", direction:"Change the word form", prompt:data.formPrompt, answer:data.form,
-        audioText:data.form, explanation:data.note}
-    ]
-  };
-}

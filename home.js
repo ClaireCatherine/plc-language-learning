@@ -54,7 +54,7 @@ function genderChips(text, lang = language) {
 }
 
 function genderQuestion(noun, meaning = "") {
-  return {prompt: meaning ? `${noun.base} (${meaning})` : noun.base, answer:noun.gender, type:"gender", direction:language === "lt" ? "Is this noun masculine or feminine?" : "Is this noun masculine, feminine or neuter?", audioText:noun.base};
+  return {prompt: meaning ? `${noun.base} (${meaning})` : noun.base, answer:noun.gender, type:"gender", promptTL:!meaning, direction:language === "lt" ? "Is this noun masculine or feminine?" : "Is this noun masculine, feminine or neuter?", audioText:noun.base};
 }
 
 function categories() {
@@ -76,8 +76,8 @@ function buildUnits(lang = language) {
     title:category, icon:UNIT_ICONS[category] || "📘",
     nodes: categoryChunks(category).map((rows, n) => ({
       key:`w:${category}:${n}`, icon:UNIT_ICONS[category] || "📘",
-      lesson:{title:`${category} ${n + 1}`, subtitle:`${rows.length} new words`, kind:"words", rows,
-        intro:"Meet each word first: read it, listen, and say it aloud. Then you'll choose, build and type.",
+      lesson:{title:`${category} ${n + 1}`, subtitle:`${rows.length} new words`, kind:"words", rows, sentenceKey:`${category}:${n}`,
+        intro:"Pick pictures, tap words, type them and change their forms.",
         examples:rows.map(row => [row[column], row[1]]), exercises:[]}
     }))
   }));
@@ -87,96 +87,128 @@ function buildUnits(lang = language) {
 
 const shuffled = items => { const result = [...items]; for (let i = result.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [result[i], result[j]] = [result[j], result[i]]; } return result; };
 
-function relatedSentence(lesson, lang = language) {
-  const column=columnFor(lang), forms=window.PLC_NOUN_FORMS[lang];
-  const tokens=text=>(normalize(text).match(/[\p{L}]+(?:[-’'][\p{L}]+)*/gu)||[]);
-  const words=lesson.rows.filter(row=>/^[\p{L}-]+$/u.test(row[1])&&/^[\p{L}-]+$/u.test(row[column]))
-    .map(row=>[normalize(row[1]),normalize(row[column])]);
-  if(!words.length)return null;
-  const examples=lessonsFor(lang).flatMap(grammar=>grammar.examples.map(([target,english])=>({target,english,explanation:grammar.intro})));
-  const phrases=window.PLC_VOCABULARY.filter(row=>["Useful phrases","Intermediate sentences"].includes(row[0]))
-    .map(row=>({target:row[column],english:row[1]}));
-  for(const entry of [...examples,...phrases]) {
-    if(!/\s/.test(entry.target)||!/[.!?]$/.test(entry.target)||!/[.!?]$/.test(entry.english)
-      ||!/^[\p{L}\d\s,.'’!?-]+$/u.test(entry.english)||!/^[\p{L}\d\s,.'’!?-]+$/u.test(entry.target))continue;
-    const englishWords=tokens(entry.english), targetWords=tokens(entry.target).map(word=>normalize(forms[word]||word));
-    if(words.some(([english,target])=>englishWords.includes(english)&&targetWords.includes(target)))return entry;
-  }
-  return null;
+const plainWord = text => text.replace(/\s*\([^)]*\)/g, "");
+
+// Four tiles: a picture, the word in the new language and (for nouns) its gender.
+function pictureOption(row, lang) {
+  const word = row[columnFor(lang)], gender = nounTable(lang).get(normalize(plainWord(word)))?.gender;
+  return [row[1], window.PLC_PICTURES[row[1]], word, gender && gender !== "no gender" ? gender : ""];
 }
 
-function wordFormQuestions(lesson, lang = language) {
-  const column=columnFor(lang), words=new Set(lesson.rows.map(row=>normalize(row[column].replace(/\s*\([^)]*\)/g,""))));
-  const questions=[], seen=new Set();
-  for(const grammar of lessonsFor(lang)) for(const [example,meaning] of grammar.examples) {
-    const match=example.match(/^([\p{L}-]+)\s*→\s*([\p{L}-]+)$/u);
-    if(!match||!words.has(normalize(match[1]))||seen.has(normalize(match[2])))continue;
-    seen.add(normalize(match[2]));
-    questions.push({type:"form",direction:"Change the word form",prompt:`${match[1]}: ${meaning}`,answer:match[2],audioText:match[2],explanation:grammar.intro});
+// Word lessons have their own sentence; grammar lessons borrow the closest one.
+function lessonSentence(lesson, lang = language) {
+  let entry = window.PLC_SENTENCES?.[lesson.sentenceKey];
+  if (!entry && lesson.kind !== "words" && window.PLC_SENTENCES) {
+    const column = columnFor(lang) - 1, all = Object.values(window.PLC_SENTENCES);
+    const words = new Set(lesson.examples.flatMap(([text]) => tokenize(normalize(text))).filter(word => word.length > 2));
+    entry = all.find(row => tokenize(normalize(row[column])).some(word => words.has(word))) || all[lesson.title.length % all.length];
   }
-  const guide=window.PLC_GRAMMAR[lang];
-  for(const [topic,prompt,answer,type] of guide.drills) {
-    const base=window.PLC_NOUN_FORMS[lang][normalize(answer)], caseInfo=guide.cases.find(row=>row[0]===topic);
-    if(type!=="case"||!base||!caseInfo||!words.has(normalize(base))||seen.has(normalize(answer)))continue;
-    seen.add(normalize(answer));
-    const use=lang==="hu"?caseInfo[2]:caseInfo[3];
-    questions.push({type:"form",direction:"Change the word form",prompt,answer,audioText:answer,
-      explanation:`The ${topic.toLowerCase()} can express ${use}. The ending depends on the word and its pattern.`});
-  }
-  for(const verb of guide.verbs) {
-    if(!words.has(normalize(verb.infinitive)))continue;
-    const row=verb.rows.find(([person,form])=>person==="I"&&!/[\/()]/.test(form));
-    if(!row||seen.has(normalize(row[1])))continue;
-    seen.add(normalize(row[1]));
-    questions.push({type:"form",direction:"Change the word form",prompt:`${verb.infinitive} (${verb.meaning}): ${row[0]}`,answer:row[1],audioText:row[1],
-      explanation:`This is the ${row[0]} form of ${verb.infinitive} (${verb.meaning}). Verb forms change with the subject and pattern.`});
-  }
-  return questions;
+  return entry ? {english:entry[0], target:entry[columnFor(lang) - 1]} : null;
 }
 
-function wordQuestions(lesson, lang = language) {
+// Words a lesson's grammar tip and word-form practice are based on.
+function lessonTexts(lesson, lang = language) {
+  if (lesson.kind !== "words") return lesson.examples.map(([target]) => target);
+  const column = columnFor(lang), sentence = lessonSentence(lesson, lang);
+  return [...lesson.rows.map(row => row[column]), ...(sentence ? [sentence.target] : [])];
+}
+
+// The noun and verb to practise; lessons without one borrow a common verb.
+function lessonEntries(glossary, lesson, lang = language) {
+  if (!glossary) return [];
+  const entries = lessonWords(glossary, lessonTexts(lesson, lang));
+  if (formQuestions(entries, lang).length) return entries;
+  const verbs = window.PLC_VOCABULARY.filter(row => row[0] === "Useful verbs").map(row => row[columnFor(lang)]);
+  const start = [...lesson.title].reduce((sum, letter) => sum + letter.codePointAt(0), 0) % verbs.length;
+  return [...entries, ...lessonWords(glossary, [...verbs.slice(start), ...verbs.slice(0, start)]).filter(entry => entry.pos === "V")];
+}
+
+function wordQuestions(lesson, lang = language, glossary = glossaries[lang]) {
   const column = columnFor(lang), name = courses[lang].name;
   const sameWord = word => window.PLC_VOCABULARY.filter(row => normalize(row[column]) === normalize(word)).map(row => row[1]);
-  const pictures = Object.entries(window.PLC_PICTURES);
-  const meanings = shuffled(lesson.rows).map(row => {
-    const alternatives=sameWord(row[column]);
+  const pictured = window.PLC_VOCABULARY.filter(row => window.PLC_PICTURES[row[1]]);
+  const recognition = shuffled(lesson.rows).map(row => {
     if (window.PLC_PICTURES[row[1]]) {
-      const used = new Set([window.PLC_PICTURES[row[1]]]);
-      const distractors = shuffled(pictures).filter(([name, picture]) => {
-        if (alternatives.includes(name) || used.has(picture)) return false;
-        used.add(picture); return true;
+      const used = new Set([window.PLC_PICTURES[row[1]]]), words = new Set([normalize(row[column])]);
+      const distractors = shuffled(pictured).filter(other => {
+        const picture = window.PLC_PICTURES[other[1]], word = normalize(other[column]);
+        if (used.has(picture) || words.has(word)) return false;
+        used.add(picture); words.add(word); return true;
       }).slice(0, 3);
-      const options = shuffled([[row[1], window.PLC_PICTURES[row[1]]], ...distractors]);
-      return {prompt:row[column], answer:row[1], alternatives, type:"picture", direction:"Select the correct image", audioText:row[column], options};
+      return {prompt:row[1], answer:row[column], type:"picture", direction:`Which one is “${row[1]}”?`, audioText:row[column],
+        options:shuffled([row, ...distractors]).map(option => pictureOption(option, lang))};
     }
-    return {prompt:row[column], answer:row[1], alternatives, type:"meaning", direction:"What does this mean?", audioText:row[column]};
+    const meanings = sameWord(row[column]);
+    const others = [...new Set(shuffled([...lesson.rows, ...shuffled(window.PLC_VOCABULARY).slice(0, 8)]).map(other => other[1]))].filter(value => !meanings.includes(value));
+    return {prompt:row[column], answer:row[1], alternatives:meanings, type:"meaning", promptTL:true, direction:"What does this mean?", audioText:row[column],
+      options:shuffled([row[1], ...others.slice(0, 3)])};
   });
   const translations = shuffled(lesson.rows).flatMap(row => {
     const answer=row[column], words=answer.replace(/[.!?]+$/g,"").split(/\s+/);
     const candidates=shuffled(lesson.rows.filter(other=>other!==row).map(other=>other[column]));
     const item={prompt:row[1], answer, audioText:answer};
     const practice=/^[\p{L}\d\s,.'’!?-]+$/u.test(answer)
-      ? {...item,type:"bank",direction:`Build the answer in ${name}`,
+      ? {...item,type:"bank",direction:`Tap the words in ${name}`,
           distractors:[...new Set(candidates.flatMap(value=>value.replace(/[.!?]+$/g,"").split(/\s+/))
             .filter(value=>/^[\p{L}-]+$/u.test(value)&&!words.some(word=>normalize(word)===normalize(value))))].slice(0,3)}
       : {...item,type:"choice",direction:`Choose the answer in ${name}`,
           options:shuffled([answer,...new Set(candidates.filter(value=>normalize(value)!==normalize(answer)))].slice(0,4))};
     const english = /\s/.test(row[1]) && /^[\p{L}\d\s,.'’!?-]+$/u.test(row[1])
-      ? [{prompt:answer,answer:row[1],type:"bank",direction:"Build the English translation",audioText:answer,
+      ? [{prompt:answer,answer:row[1],type:"bank",english:true,direction:"Build the English translation",audioText:answer,
           distractors:[...new Set(lesson.rows.filter(other=>other!==row).flatMap(other=>other[1].replace(/[.!?]+$/g,"").split(/\s+/))
             .filter(value=>/^[\p{L}-]+$/u.test(value)&&!row[1].split(/\s+/).some(word=>normalize(word)===normalize(value))))].slice(0,3)}] : [];
     return [...english, practice, {...item,type:"typing",direction:`Type in ${name}`}];
   });
   const genders = lang === "hu" ? [] : lesson.rows.flatMap(row => window.PLC_NOUN_GENDERS[row[1]] ? nounsIn(row[column], lang).slice(0, 1).map(noun => ({...genderQuestion(noun, row[1]),explanation:window.PLC_GRAMMAR[lang].gender.note})) : []);
-  const sentencePractice = lesson.rows.some(row => row[0] === "Drinks" && row[1] === "coffee")
-    ? sentenceWorkshop(lang).questions : [];
-  const sentence=sentencePractice.length?null:relatedSentence(lesson,lang);
-  const related=sentence ? [
-    {prompt:sentence.target,answer:sentence.english,type:"bank",direction:"Build the English sentence",audioText:sentence.target,distractors:[],explanation:sentence.explanation},
-    {prompt:sentence.english,answer:sentence.target,type:"bank",direction:`Build the sentence in ${name}`,distractors:[],explanation:sentence.explanation},
-    {prompt:sentence.english,answer:sentence.target,type:"typing",direction:`Type the sentence in ${name}`,audioText:sentence.target,explanation:sentence.explanation}
-  ] : [];
-  return [...meanings, ...translations, ...shuffled(genders), ...wordFormQuestions(lesson,lang), ...sentencePractice, ...related];
+  const forms = formQuestions(lessonEntries(glossary, lesson, lang), lang);
+  return [...recognition, ...translations, ...shuffled(genders).slice(0, 3), ...forms, ...sentenceQuestions(lessonSentence(lesson, lang), lang, glossary)];
+}
+
+function sentenceQuestions(sentence, lang = language, glossary = glossaries[lang]) {
+  if (!sentence) return [];
+  const name = courses[lang].name, {english, target} = sentence;
+  const explanation = explainSentence(glossary, target, lang);
+  const others = Object.values(window.PLC_SENTENCES || {}).filter(entry => entry[columnFor(lang) - 1] !== target);
+  const distractors = index => {
+    const words = new Set(tokenize((index ? target : english)));
+    return shuffled([...new Set(shuffled(others).slice(0, 4).flatMap(entry => tokenize(entry[index])))].filter(word => !words.has(word))).slice(0, 3);
+  };
+  return [
+    {prompt:target, answer:english, type:"bank", english:true, promptTL:true, direction:"Read the sentence: build it in English", audioText:target, distractors:distractors(0), explanation},
+    {prompt:english, answer:target, type:"bank", direction:`Build the sentence in ${name}`, audioText:target, distractors:distractors(columnFor(lang) - 1), explanation},
+    {prompt:english, answer:target, type:"typing", direction:`Type the sentence in ${name}`, audioText:target, explanation}
+  ];
+}
+
+const tokenize = text => text.replace(/[.!?,;]+/g, "").split(/\s+/).filter(Boolean);
+
+function grammarQuestions(key, lesson, lang = language, glossary = glossaries[lang]) {
+  const name = courses[lang].name;
+  const answers = lesson.exercises.filter(([,,type]) => type !== "gender").map(([,answer]) => answer);
+  const bankPool = answers.flatMap(answer => answer.split(/\s+/)).map(word => word.replace(/[.!?,]+$/g,"")).filter(word => /^[\p{L}-]+$/u.test(word));
+  const tapVersion = item => {
+    if (/\s/.test(item.answer) && !/[()/]/.test(item.answer)) {
+      const used = tokenize(item.answer);
+      return {...item, type:"bank", direction:`Tap the words in ${name}`, distractors:shuffled([...new Set(bankPool.filter(word => !used.includes(word)))]).slice(0, 3)};
+    }
+    const others = shuffled([...new Set(answers.filter(value => normalize(value) !== normalize(item.answer)))]).slice(0, 3);
+    return others.length ? {...item, type:"choice", direction:`Tap the ${name} answer`, options:shuffled([item.answer, ...others])} : null;
+  };
+  let questions = lesson.exercises.flatMap(([prompt,answer,type]) => {
+    if (type === "gender") return [{prompt,answer,type,direction:"Identify the grammatical gender"}];
+    const item = {prompt, answer, audioText:answer, type:"typing", direction:`Type in ${name}`};
+    if (type && type !== "translation") return [{...item, type, direction:type === "form" ? "Change the word form" : `Type the correct ${name} form`}];
+    const meaning = key < 2 ? [{prompt:answer, answer:prompt, type:"meaning", promptTL:true, direction:"What does this mean?", audioText:answer,
+      options:shuffled([prompt, ...shuffled(lesson.exercises.map(([other]) => other).filter(other => other !== prompt)).slice(0, 3)])}] : [];
+    return [...meaning, tapVersion(item), item].filter(Boolean);
+  });
+  if (lang !== "hu") {
+    const asked = new Set(questions.filter(q => q.type === "gender").flatMap(q => nounsIn(q.prompt.replace(/[()?]/g," "), lang).map(noun => noun.base)));
+    const nouns = new Map(lesson.examples.flatMap(([word]) => nounsIn(word, lang)).map(noun => [noun.base, noun]));
+    questions.push(...[...nouns.values()].filter(noun => !asked.has(noun.base)).map(noun => genderQuestion(noun)));
+  }
+  const forms = formQuestions(lessonEntries(glossary, lesson, lang), lang);
+  return [...questions.map(item => ({...item, explanation:lesson.intro})), ...forms, ...sentenceQuestions(lessonSentence(lesson, lang), lang, glossary)];
 }
 
 /* ---------- Garden ---------- */
@@ -229,6 +261,31 @@ function renderGarden() {
 const ROAD_X = [0, 58, 82, 48, -8, -62, -84, -46];
 const ROW = 118;
 
+// Footprints along the curve between the lesson circles; walked ones are solid.
+function footprints(points, doneUpTo) {
+  const paths = ["", ""];
+  let side = 1, carried = 0;
+  for (let i = 1; i < points.length; i++) {
+    const [x0, y0] = points[i - 1], [x3, y3] = points[i], middle = (y0 + y3) / 2;
+    let [px, py] = [x0, y0];
+    for (let step = 1; step <= 24; step++) {
+      const t = step / 24, u = 1 - t;
+      const x = u*u*u*x0 + 3*u*u*t*x0 + 3*u*t*t*x3 + t*t*t*x3;
+      const y = u*u*u*y0 + 3*u*u*t*middle + 3*u*t*t*middle + t*t*t*y3;
+      carried += Math.hypot(x - px, y - py);
+      if (carried >= 22) {
+        carried = 0; side = -side;
+        const angle = Math.atan2(y - py, x - px), turn = Math.round(angle * 180 / Math.PI) - 90;
+        const cx = x - Math.sin(angle) * 8 * side, cy = y + Math.cos(angle) * 8 * side;
+        const ellipse = (ex, ey, rx, ry) => `M${(ex - rx).toFixed(1)} ${ey.toFixed(1)}a${rx} ${ry} ${turn} 1 0 ${rx * 2} 0a${rx} ${ry} ${turn} 1 0 ${-rx * 2} 0`;
+        paths[i <= doneUpTo ? 0 : 1] += ellipse(cx, cy, 5, 7) + ellipse(cx + Math.cos(angle) * 10, cy + Math.sin(angle) * 10, 3, 3);
+      }
+      [px, py] = [x, y];
+    }
+  }
+  return `<path class="steps-walked" d="${paths[0]}"/><path class="steps-ahead" d="${paths[1]}"/>`;
+}
+
 function renderRoadmap() {
   const units = buildUnits();
   let step = 0, current = false;
@@ -238,11 +295,8 @@ function renderRoadmap() {
   $("roadmap").innerHTML = units.map((unit, u) => {
     const points = unit.nodes.map(() => ROAD_X[step++ % ROAD_X.length]);
     const height = unit.nodes.length * ROW;
-    const road = points.map((x, i) => {
-      const px = 150 + x, py = i * ROW + 52;
-      if (!i) return `M${px} 0 L${px} ${py}`;
-      return `C${150 + points[i - 1]} ${py - ROW / 2} ${px} ${py - ROW / 2} ${px} ${py}`;
-    }).join(" ") + ` L${150 + points[points.length - 1]} ${height}`;
+    const centres = points.map((x, i) => [150 + x, i * ROW + 47]);
+    const doneUpTo = unit.nodes.reduce((last, node, i) => completed(language, node.key) ? i : last, 0);
     const nodes = unit.nodes.map((node, i) => {
       const finished = completed(language, node.key), here = !finished && !current;
       if (here) current = true;
@@ -251,7 +305,7 @@ function renderRoadmap() {
       return `${friend}<button class="road-node ${finished ? "done" : ""} ${here ? "current" : ""} ${node.grammar ? "grammar" : ""}" style="top:${i * ROW + 14}px;left:calc(50% + ${x}px)" data-unit="${u}" data-node="${i}" aria-label="${escapeHTML(node.lesson.title)}${finished ? ", completed" : ""}">${here ? '<span class="start-tag">START</span>' : ""}<span class="node-circle">${finished ? "⭐" : node.icon}</span><span class="node-label">${escapeHTML(node.grammar ? node.lesson.title : `Words ${i + 1}`)}</span></button>`;
     }).join("");
     const count = unit.nodes.filter(node => completed(language, node.key)).length;
-    return `<section class="unit" id="unit-${u}" style="--tint:${UNIT_TINTS[u % UNIT_TINTS.length]}"><header class="unit-banner"><span>${unit.icon}</span><div><small>Unit ${u + 1} · ${count}/${unit.nodes.length}</small><h2>${escapeHTML(unit.title)}</h2></div></header><div class="road" style="height:${height}px"><svg class="road-line" viewBox="0 0 300 ${height}" width="300" height="${height}" aria-hidden="true"><path class="road-edge" d="${road}"/><path class="road-fill" d="${road}"/><path class="road-dash" d="${road}"/></svg>${nodes}</div></section>`;
+    return `<section class="unit" id="unit-${u}" style="--tint:${UNIT_TINTS[u % UNIT_TINTS.length]}"><header class="unit-banner"><span>${unit.icon}</span><div><small>Unit ${u + 1} · ${count}/${unit.nodes.length}</small><h2>${escapeHTML(unit.title)}</h2></div></header><div class="road" style="height:${height}px"><svg class="road-line" viewBox="0 0 300 ${height}" width="300" height="${height}" aria-hidden="true">${footprints(centres, doneUpTo)}</svg>${nodes}</div></section>`;
   }).join("");
   $("roadmap").querySelectorAll("[data-unit]").forEach(button => button.onclick = () => {
     const node = units[button.dataset.unit].nodes[button.dataset.node];

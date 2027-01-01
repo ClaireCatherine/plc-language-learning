@@ -1,6 +1,6 @@
 # PLC
 
-A typing-first language learning app for beginner Polish, Lithuanian, and Hungarian.
+A language learning app for beginner Polish, Lithuanian, and Hungarian.
 
 ## Start learning
 
@@ -16,7 +16,7 @@ Pronunciation uses bundled audio and does not require installing a language voic
 
 ## Lessons
 
-Lessons introduce examples before exercises, including word-bank choices and typing. In the Practice Hub, vocabulary rounds introduce their words first, while focused grammar practice covers cases, gender and conjugation. The verb-table exercise lets learners fill in and check an entire model paradigm; it is available from the Practice and Grammar tabs. Polish and Lithuanian guides cover all seven grammatical cases; Hungarian focuses on common case suffixes grouped by meaning. Each language has 13 grammar lessons.
+Lessons introduce examples before exercises, with four-picture choices for selected concrete vocabulary, word banks, and typing. The Drinks lesson includes a sentence sequence with picture selection, sentence building, typing, a grammar explanation, and changing a noun's form. Grammar lessons also explain their focus alongside answers. In the Practice Hub, vocabulary rounds introduce their words first, while focused grammar practice covers cases, gender and conjugation. The verb-table exercise lets learners fill in and check an entire model paradigm; it is available from the Practice and Grammar tabs. Polish and Lithuanian guides cover all seven grammatical cases; Hungarian focuses on common case suffixes grouped by meaning. Each language has 13 grammar lessons.
 
 The app bundles short, synthetic Polish, Hungarian, and Lithuanian pronunciation clips, so it does not depend on a voice being installed in your browser or phone. The clips were generated with [Piper](https://github.com/OHF-Voice/piper1-gpl); the voice is computer-generated, not a native-speaker recording.
 

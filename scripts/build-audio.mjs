@@ -15,6 +15,7 @@ const context = { window: {} };
 vm.runInNewContext(fs.readFileSync(path.join(root, "vocabulary.js"), "utf8"), context);
 vm.runInNewContext(fs.readFileSync(path.join(root, "vocabulary-extra.js"), "utf8"), context);
 vm.runInNewContext(fs.readFileSync(path.join(root, "grammar.js"), "utf8"), context);
+vm.runInNewContext(fs.readFileSync(path.join(root, "lesson-formats.js"), "utf8"), context);
 const courses = vm.runInNewContext(`(${courseMatch[1]})`);
 const languages = ["pl", "hu", "lt"];
 const audioIndex = {};
@@ -63,6 +64,9 @@ function collect(language, texts) {
     for (const [example] of lesson.examples) add(example);
     for (const [, answer] of lesson.exercises) add(answer);
   }
+  const workshop = context.sentenceWorkshop(language);
+  for (const [example] of workshop.examples) add(example);
+  for (const question of workshop.questions) add(question.audioText);
 
   for (const [key, text] of unique) texts.push([key, text]);
 }

@@ -88,3 +88,46 @@ body{font-family:"Nunito","DM Sans",ui-rounded,system-ui,sans-serif;background:l
   .content{padding:14px 12px 90px}
   .lesson-content.panel,.practice.panel{padding:16px}
 }
+
+/* A calmer learning space, with the exercise as the focus. */
+:root{--ink:#25334a;--purple:#4e62bd;--line:#dce4ef}
+body{background:#f5f7fb;color:var(--ink);font-family:ui-rounded,system-ui,-apple-system,"Segoe UI",sans-serif}
+.scenery{display:none}
+.topbar{background:#fff;border-bottom:1px solid #e3e8f0;box-shadow:0 3px 16px #25334a0a}
+.brand{color:#344d9e}.brand-icon{background:#536bc7}
+.language-select{border-color:#dce4ef;color:#344d75}
+.tool{border-color:#e4e9f1;color:#58657a;border-bottom-width:3px}
+.tool.active{background:#edf1ff;border-color:#a6b6ed;color:#354b9e}
+.garden-card,.panel{background:#fff;border:1px solid #e1e7f0;box-shadow:0 8px 26px #2637520b}
+.garden-tree{background:#e8f2f1}
+.speech p{background:#f4f6fd;border-color:#e4e9f6}
+.primary{background:#536bc7;border-color:#3e52a4}.primary:hover{background:#435ab2}
+.bar{background:#e8edf4}.bar span{background:#6c83dc}
+.road-head{background:#fff;color:#59677c}
+.unit-banner{background:#5269b5;box-shadow:none}
+.road-edge{stroke:#dbe2ef}.road-fill{stroke:#eef2f8}.road-dash{stroke:#fff}
+.road-node.current .node-circle{background:#6078d2;outline-color:#6078d2}
+.road-node .node-circle{border-color:#95a9e3}
+.lesson-header h1,.page-head h1{color:#25334a}
+.study-card{background:#f5f7fd;border-color:#e1e7f4}
+.study-word,.practice-top h2{color:#344d9e}
+.question-label{margin-top:26px;color:#4058a9;font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.question{color:#25334a}
+.answer-label{display:block;margin:18px 0 7px;font-size:13px;font-weight:800;color:#59677c}
+.picture-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:20px 0}
+.picture-choice{min-height:145px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#fff;border:2px solid #dfe5ee;border-bottom-width:4px;border-radius:18px;color:#29384f}
+.picture-choice span{font-size:58px;line-height:1}
+.picture-choice strong{font-size:16px}
+.picture-choice:hover,.picture-choice[aria-pressed="true"]{border-color:#6179d4;background:#f0f3ff}
+.selected-words{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-height:64px;margin:12px 0;border-bottom:2px solid #dfe5ee;color:#7a8799}
+.selected-words button,.sentence-bank button{border:2px solid #dce4ef;border-bottom-width:4px;border-radius:12px;background:#fff;color:#29384f;padding:9px 13px;font-weight:700}
+.sentence-bank{margin:18px 0}
+.sentence-bank button:disabled{opacity:.3}
+.grammar-explanation{margin-top:18px;padding:16px 18px;border-left:4px solid #7389da;border-radius:10px;background:#f1f4ff;color:#344665;line-height:1.55}
+.grammar-explanation strong{color:#354b9e}.grammar-explanation p{margin:6px 0 0}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #7d91e3;outline-offset:3px}
+@media(max-width:570px){
+  .picture-choice{min-height:130px}
+  .picture-choice span{font-size:48px}
+  .question-label{margin-top:22px}
+}

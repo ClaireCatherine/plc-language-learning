@@ -73,6 +73,7 @@
 <script src="audio-index.js"></script>
 <script src="vocabulary-extra.js"></script>
 <script src="garden.js"></script>
+<script src="lesson-formats.js"></script>
 <script src="home.js"></script>
 <script>
 const courses = {
@@ -378,10 +379,12 @@ function openLesson(key, l) {
   lessonIndex=key;currentLesson=l;questionIndex=0;correct=0;firstTry=true;answered=false;studyIndex=0;
   const course=courses[language];
   lessonStudy=[...l.examples];
+  if(l.kind==="words"&&l.rows.some(row=>row[0]==="Drinks"&&row[1]==="coffee"))lessonStudy.push(...sentenceWorkshop(language).examples);
   for(const [prompt,answer,type] of l.exercises){
     if(type!=="gender"&&!lessonStudy.some(([word])=>normalize(word)===normalize(answer)))lessonStudy.push([answer,prompt]);
   }
-  if(l.kind==="words")activeLessonQuestions=wordQuestions(l);
+  if(l.kind==="workshop")activeLessonQuestions=l.questions;
+  else if(l.kind==="words")activeLessonQuestions=wordQuestions(l);
   else {
     activeLessonQuestions=l.exercises.flatMap(([prompt,answer,type])=>{
       if(type==="gender")return [{prompt,answer,type,direction:"Identify the grammatical gender"}];
@@ -396,11 +399,21 @@ function openLesson(key, l) {
       const nouns=new Map(lessonStudy.flatMap(([word])=>nounsIn(word)).map(noun=>[noun.base,noun]));
       activeLessonQuestions.push(...[...nouns.values()].filter(noun=>!asked.has(noun.base)).map(noun=>genderQuestion(noun)));
     }
+    const bankPool=l.exercises.flatMap(([,answer])=>answer.split(/\s+/))
+      .map(word=>word.replace(/[.!?]+$/g,"")).filter(word=>/^[\p{L}-]+$/u.test(word));
+    activeLessonQuestions=activeLessonQuestions.flatMap(item=>{
+      item.explanation=l.intro;
+      if(item.type!=="translation"||!/\s/.test(item.answer)||/[()/]/.test(item.answer))return [item];
+      const answerWords=item.answer.replace(/[.!?]+$/g,"").split(/\s+/);
+      const distractors=shuffled([...new Set(bankPool.filter(word=>!answerWords.includes(word)))]).slice(0,2);
+      return [{...item,type:"bank",direction:`Build the answer in ${course.name}`,distractors},item];
+    });
   }
   $("home").classList.add("hidden");$("hub-view").classList.add("hidden");$("lesson-view").classList.remove("hidden");
   setActiveTool("home");
-  $("lesson-meta").textContent=`${course.name} · ${l.kind==="words"?"Vocabulary":"Grammar"} lesson`;
+  $("lesson-meta").textContent=`${course.name} · ${l.kind==="words"?"Vocabulary":l.kind==="workshop"?"Sentence":"Grammar"} lesson`;
   $("lesson-title").textContent=l.title;$("lesson-description").textContent=l.subtitle;
+  $("lesson-content").classList.remove("hidden");
   $("lesson-content").innerHTML=`<h2>Let's learn ✨</h2><p>${escapeHTML(l.intro)}</p><div class="study-card" id="study-card"></div><p class="audio-status" id="lesson-audio-status" aria-live="polite"></p><p class="notice">Meet the words and examples first, then practice them. Pronunciation is a bundled synthetic voice.</p>`;
   $("practice").classList.add("hidden");
   renderStudyCard(l);
@@ -410,7 +423,7 @@ function renderStudyCard(lesson) {
   const [word,meaning]=lessonStudy[studyIndex];
   $("study-card").innerHTML=`<div class="study-card-top"><span>Learn</span><span>${studyIndex+1} / ${lessonStudy.length}</span></div><div class="study-word">${escapeHTML(word)}</div><div class="study-meaning">${escapeHTML(meaning)}</div><div class="gender-list">${genderChips(word)}</div><div class="study-controls"><button class="secondary" id="study-previous" ${studyIndex===0?"disabled":""}>← Previous</button><button class="audio" id="study-listen">▶ Listen</button><button class="primary" id="study-next">${studyIndex===lessonStudy.length-1?"Start practice →":"Next →"}</button></div>`;
   $("study-previous").onclick=()=>{studyIndex--;renderStudyCard(lesson);};
-  $("study-next").onclick=()=>{if(studyIndex<lessonStudy.length-1){studyIndex++;renderStudyCard(lesson);}else{$("practice").classList.remove("hidden");renderQuestion();$("practice").scrollIntoView({behavior:"smooth",block:"start"});}};
+  $("study-next").onclick=()=>{if(studyIndex<lessonStudy.length-1){studyIndex++;renderStudyCard(lesson);}else{$("lesson-content").classList.add("hidden");$("practice").classList.remove("hidden");renderQuestion();$("practice").scrollIntoView({behavior:"smooth",block:"start"});}};
   $("study-listen").onclick=()=>playAudio(word,"lesson-audio-status");
 }
 function speak(text) {
@@ -460,22 +473,47 @@ function renderQuestion() {
   answered=false;firstTry=true;
   const item=activeLessonQuestions[questionIndex], prompt=item.prompt;
   const direction=item.type==="gender"?"Identify the grammatical gender":item.type==="case"?"Form the correct case form":item.type==="conjugation"?"Conjugate the verb":item.direction;
-  const targetAnswer=item.type!=="gender"&&item.type!=="meaning";
+  const targetAnswer=!["gender","meaning","picture","bank"].includes(item.type);
   const matches=value=>(item.alternatives||[item.answer]).some(answer=>answerMatches(value,answer,item.prompt));
   const keys=targetAnswer?Array.from(course.keys):[];
-  practice.innerHTML=`<div class="practice-top"><h2>Let's practice ✨</h2><span>${questionIndex+1} of ${activeLessonQuestions.length}</span></div><div class="bar"><span style="width:${questionIndex/activeLessonQuestions.length*100}%"></span></div><div class="question-label">${escapeHTML(direction)}</div><div class="question-prompt"><p class="question">${escapeHTML(prompt)}</p>${item.audioText?'<button type="button" class="question-audio" id="lesson-prompt-audio" aria-label="Listen to pronunciation">▶ Listen</button>':""}</div><p class="audio-status" id="question-audio-status" aria-live="polite"></p><div class="question-note">${item.type==="gender"?"Choose or type the grammatical gender.":item.type==="conjugation"?"Type the requested verb form. Check the person, tense, and (where relevant) gender.":item.type==="case"?"Type the requested form, including its case ending.":"Accents and vowel length matter. Capitalization and final punctuation don't."}</div><form id="answer-form"><label class="hidden" for="answer">Your answer</label><input id="answer" class="answer" autocomplete="off" ${item.type==="gender"||item.type==="meaning"?'inputmode="none" ':""}placeholder="${item.type==="gender"?"Tap an answer below...":"Type your answer here..."}" autofocus><div id="lesson-bank"></div>${keys.length?`<div class="keys" aria-label="Special characters">${keys.map(k=>`<button type="button" data-key="${k}" aria-label="Insert ${k}">${k}</button>`).join("")}</div>`:""}<div class="actions"><button type="submit" class="primary" id="check">Check answer →</button><button type="button" class="secondary" id="reveal">Show answer</button><button type="button" class="secondary hidden" id="listen-answer">▶ Listen</button></div><p class="feedback" id="feedback" role="status" aria-live="polite"></p></form>`;
+  const choiceMode=item.type==="picture"||item.type==="bank";
+  const promptAudio=item.audioText && normalize(item.audioText)!==normalize(item.answer);
+  practice.innerHTML=`<div class="practice-top"><h2>Practice</h2><span>${questionIndex+1} of ${activeLessonQuestions.length}</span></div><div class="bar" role="progressbar" aria-label="Lesson progress" aria-valuemin="0" aria-valuemax="${activeLessonQuestions.length}" aria-valuenow="${questionIndex}"><span style="width:${questionIndex/activeLessonQuestions.length*100}%"></span></div><div class="question-label">${escapeHTML(direction)}</div><div class="question-prompt"><p class="question">${escapeHTML(prompt)}</p>${promptAudio?'<button type="button" class="question-audio" id="lesson-prompt-audio" aria-label="Listen to pronunciation">▶ Listen</button>':""}</div><p class="audio-status" id="question-audio-status" aria-live="polite"></p><div class="question-note">${item.type==="picture"?"Choose one image.":item.type==="bank"?"Tap the words in order; tap a selected word to remove it.":item.type==="gender"?"Choose or type the grammatical gender.":item.type==="conjugation"?"Type the requested verb form. Check the person, tense, and (where relevant) gender.":item.type==="case"?"Type the requested form, including its case ending.":"Accents and vowel length matter. Capitalization and final punctuation don't."}</div><form id="answer-form"><label class="${item.type==="picture"?"hidden":"answer-label"}" for="answer">${item.type==="bank"?"Your sentence":"Your answer"}</label><input id="answer" class="answer ${item.type==="picture"?"hidden":""}" autocomplete="off" ${choiceMode?"readonly ":item.type==="gender"||item.type==="meaning"?'inputmode="none" ':""}placeholder="${choiceMode?"Tap an answer below...":item.type==="gender"?"Tap an answer below...":"Type your answer here..."}"><div id="lesson-bank"></div>${keys.length?`<div class="keys" aria-label="Special characters">${keys.map(k=>`<button type="button" data-key="${k}" aria-label="Insert ${k}">${k}</button>`).join("")}</div>`:""}<div class="actions"><button type="submit" class="primary" id="check">Check answer →</button><button type="button" class="secondary" id="reveal">Show answer</button><button type="button" class="secondary hidden" id="listen-answer">▶ Listen</button></div><p class="feedback" id="feedback" role="status" aria-live="polite"></p><div id="grammar-explanation"></div></form>`;
   const input=$("answer");
-  renderAnswerBank($("lesson-bank"),input,item.type,item.answer,activeLessonQuestions.filter(question=>question.type===item.type).map(question=>question.answer),questionIndex);
+  if(item.type==="picture") renderPictureChoices($("lesson-bank"),input,item.options);
+  else if(item.type==="bank") renderSentenceBank($("lesson-bank"),input,item);
+  else renderAnswerBank($("lesson-bank"),input,item.type,item.answer,activeLessonQuestions.filter(question=>question.type===item.type).map(question=>question.answer),questionIndex);
   practice.querySelectorAll("[data-key]").forEach(b=>b.onclick=()=>{const start=input.selectionStart,end=input.selectionEnd;input.setRangeText(b.dataset.key,start,end,"end");input.focus();});
   $("answer-form").onsubmit=e=>{e.preventDefault();if(answered){questionIndex++;renderQuestion();return;}if(!input.value.trim()){$("feedback").textContent="Type an answer first, or choose Show answer.";$("feedback").className="feedback bad";return;}if(matches(input.value)){if(firstTry)correct++;finishAnswer(true);}else{firstTry=false;$("feedback").textContent="Not quite yet — try again, or reveal the answer.";$("feedback").className="feedback bad";}};
   $("reveal").onclick=()=>{firstTry=false;finishAnswer(false);};
   $("listen-answer").onclick=()=>playAudio(item.audioText||item.answer,"question-audio-status");
-  if(item.audioText)$("lesson-prompt-audio").onclick=()=>playAudio(item.audioText,"question-audio-status");
+  if(promptAudio)$("lesson-prompt-audio").onclick=()=>playAudio(item.audioText,"question-audio-status");
+}
+function renderPictureChoices(container,input,options) {
+  container.innerHTML=`<div class="picture-grid" aria-label="Picture choices">${options.map(([name,picture])=>`<button type="button" class="picture-choice" aria-pressed="false" data-picture="${escapeHTML(name)}"><span aria-hidden="true">${picture}</span><strong>${escapeHTML(name)}</strong></button>`).join("")}</div>`;
+  container.querySelectorAll("[data-picture]").forEach(button=>button.onclick=()=>{
+    if(input.disabled)return;
+    input.value=button.dataset.picture;
+    container.querySelectorAll("[data-picture]").forEach(choice=>choice.setAttribute("aria-pressed",String(choice===button)));
+  });
+}
+function renderSentenceBank(container,input,item) {
+  const words=shuffled([...item.answer.replace(/[.!?]+$/g,"").split(/\s+/),...item.distractors].map((word,id)=>({word,id})));
+  const selected=[];
+  function draw() {
+    input.value=selected.map(id=>words.find(word=>word.id===id).word).join(" ");
+    container.innerHTML=`<div class="selected-words" aria-label="Selected words">${selected.length?selected.map(id=>{const word=words.find(entry=>entry.id===id);return `<button type="button" data-remove="${id}" aria-label="Remove ${escapeHTML(word.word)}">${escapeHTML(word.word)} ×</button>`;}).join(""):'<span>Tap words to build your sentence</span>'}</div><div class="bank sentence-bank" aria-label="Word bank">${words.map(({word,id})=>`<button type="button" data-word="${id}" ${selected.includes(id)?"disabled":""}>${escapeHTML(word)}</button>`).join("")}</div>`;
+    container.querySelectorAll("[data-word]").forEach(button=>button.onclick=()=>{if(!input.disabled){const id=Number(button.dataset.word);selected.push(id);draw();container.querySelector(`[data-remove="${id}"]`).focus();}});
+    container.querySelectorAll("[data-remove]").forEach(button=>button.onclick=()=>{if(!input.disabled){const id=Number(button.dataset.remove);selected.splice(selected.indexOf(id),1);draw();container.querySelector(`[data-word="${id}"]`).focus();}});
+  }
+  draw();
 }
 function finishAnswer(isCorrect) {
   answered=true;const item=activeLessonQuestions[questionIndex], answer=item.answer;
   $("feedback").textContent=isCorrect?"Lovely work — that's right!":`The answer is: ${answer}`;
-  $("feedback").className=`feedback ${isCorrect?"good":""}`;$("answer").disabled=true;showGenders($("feedback"),item);$("reveal").classList.add("hidden");if(item.type!=="gender")$("listen-answer").classList.remove("hidden");$("check").textContent=questionIndex===activeLessonQuestions.length-1?"Finish lesson →":"Next question →";$("check").focus();
+  $("feedback").className=`feedback ${isCorrect?"good":""}`;$("answer").disabled=true;showGenders($("feedback"),item);
+  if(item.explanation)$("grammar-explanation").innerHTML=`<aside class="grammar-explanation"><strong>Why it works</strong><p>${escapeHTML(item.explanation)}</p></aside>`;
+  $("reveal").classList.add("hidden");if(item.audioText)$("listen-answer").classList.remove("hidden");$("check").textContent=questionIndex===activeLessonQuestions.length-1?"Finish lesson →":"Next question →";$("check").focus();
 }
 function showHome(){stopAudio();if("speechSynthesis" in window)speechSynthesis.cancel();$("home").classList.remove("hidden");$("lesson-view").classList.add("hidden");$("hub-view").classList.add("hidden");setActiveTool("home");renderHome();window.scrollTo(0,0);}
 $("global-language").onchange=event=>setLanguage(event.target.value);

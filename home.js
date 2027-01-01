@@ -87,22 +87,96 @@ function buildUnits(lang = language) {
 
 const shuffled = items => { const result = [...items]; for (let i = result.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [result[i], result[j]] = [result[j], result[i]]; } return result; };
 
+function relatedSentence(lesson, lang = language) {
+  const column=columnFor(lang), forms=window.PLC_NOUN_FORMS[lang];
+  const tokens=text=>(normalize(text).match(/[\p{L}]+(?:[-’'][\p{L}]+)*/gu)||[]);
+  const words=lesson.rows.filter(row=>/^[\p{L}-]+$/u.test(row[1])&&/^[\p{L}-]+$/u.test(row[column]))
+    .map(row=>[normalize(row[1]),normalize(row[column])]);
+  if(!words.length)return null;
+  const examples=lessonsFor(lang).flatMap(grammar=>grammar.examples.map(([target,english])=>({target,english,explanation:grammar.intro})));
+  const phrases=window.PLC_VOCABULARY.filter(row=>["Useful phrases","Intermediate sentences"].includes(row[0]))
+    .map(row=>({target:row[column],english:row[1]}));
+  for(const entry of [...examples,...phrases]) {
+    if(!/\s/.test(entry.target)||!/[.!?]$/.test(entry.target)||!/[.!?]$/.test(entry.english)
+      ||!/^[\p{L}\d\s,.'’!?-]+$/u.test(entry.english)||!/^[\p{L}\d\s,.'’!?-]+$/u.test(entry.target))continue;
+    const englishWords=tokens(entry.english), targetWords=tokens(entry.target).map(word=>normalize(forms[word]||word));
+    if(words.some(([english,target])=>englishWords.includes(english)&&targetWords.includes(target)))return entry;
+  }
+  return null;
+}
+
+function wordFormQuestions(lesson, lang = language) {
+  const column=columnFor(lang), words=new Set(lesson.rows.map(row=>normalize(row[column].replace(/\s*\([^)]*\)/g,""))));
+  const questions=[], seen=new Set();
+  for(const grammar of lessonsFor(lang)) for(const [example,meaning] of grammar.examples) {
+    const match=example.match(/^([\p{L}-]+)\s*→\s*([\p{L}-]+)$/u);
+    if(!match||!words.has(normalize(match[1]))||seen.has(normalize(match[2])))continue;
+    seen.add(normalize(match[2]));
+    questions.push({type:"form",direction:"Change the word form",prompt:`${match[1]}: ${meaning}`,answer:match[2],audioText:match[2],explanation:grammar.intro});
+  }
+  const guide=window.PLC_GRAMMAR[lang];
+  for(const [topic,prompt,answer,type] of guide.drills) {
+    const base=window.PLC_NOUN_FORMS[lang][normalize(answer)], caseInfo=guide.cases.find(row=>row[0]===topic);
+    if(type!=="case"||!base||!caseInfo||!words.has(normalize(base))||seen.has(normalize(answer)))continue;
+    seen.add(normalize(answer));
+    const use=lang==="hu"?caseInfo[2]:caseInfo[3];
+    questions.push({type:"form",direction:"Change the word form",prompt,answer,audioText:answer,
+      explanation:`The ${topic.toLowerCase()} can express ${use}. The ending depends on the word and its pattern.`});
+  }
+  for(const verb of guide.verbs) {
+    if(!words.has(normalize(verb.infinitive)))continue;
+    const row=verb.rows.find(([person,form])=>person==="I"&&!/[\/()]/.test(form));
+    if(!row||seen.has(normalize(row[1])))continue;
+    seen.add(normalize(row[1]));
+    questions.push({type:"form",direction:"Change the word form",prompt:`${verb.infinitive} (${verb.meaning}): ${row[0]}`,answer:row[1],audioText:row[1],
+      explanation:`This is the ${row[0]} form of ${verb.infinitive} (${verb.meaning}). Verb forms change with the subject and pattern.`});
+  }
+  return questions;
+}
+
 function wordQuestions(lesson, lang = language) {
   const column = columnFor(lang), name = courses[lang].name;
   const sameWord = word => window.PLC_VOCABULARY.filter(row => normalize(row[column]) === normalize(word)).map(row => row[1]);
   const pictures = Object.entries(window.PLC_PICTURES);
   const meanings = shuffled(lesson.rows).map(row => {
+    const alternatives=sameWord(row[column]);
     if (window.PLC_PICTURES[row[1]]) {
-      const options = shuffled([[row[1], window.PLC_PICTURES[row[1]]], ...shuffled(pictures.filter(([name]) => name !== row[1])).slice(0, 3)]);
-      return {prompt:row[column], answer:row[1], alternatives:sameWord(row[column]), type:"picture", direction:"Select the correct image", audioText:row[column], options};
+      const used = new Set([window.PLC_PICTURES[row[1]]]);
+      const distractors = shuffled(pictures).filter(([name, picture]) => {
+        if (alternatives.includes(name) || used.has(picture)) return false;
+        used.add(picture); return true;
+      }).slice(0, 3);
+      const options = shuffled([[row[1], window.PLC_PICTURES[row[1]]], ...distractors]);
+      return {prompt:row[column], answer:row[1], alternatives, type:"picture", direction:"Select the correct image", audioText:row[column], options};
     }
-    return {prompt:row[column], answer:row[1], alternatives:sameWord(row[column]), type:"meaning", direction:"What does this mean?", audioText:row[column]};
+    return {prompt:row[column], answer:row[1], alternatives, type:"meaning", direction:"What does this mean?", audioText:row[column]};
   });
-  const translations = shuffled(lesson.rows).map(row => ({prompt:row[1], answer:row[column], type:"translation", direction:`Translate into ${name}`, audioText:row[column]}));
-  const genders = lang === "hu" ? [] : lesson.rows.flatMap(row => window.PLC_NOUN_GENDERS[row[1]] ? nounsIn(row[column], lang).slice(0, 1).map(noun => genderQuestion(noun, row[1])) : []);
+  const translations = shuffled(lesson.rows).flatMap(row => {
+    const answer=row[column], words=answer.replace(/[.!?]+$/g,"").split(/\s+/);
+    const candidates=shuffled(lesson.rows.filter(other=>other!==row).map(other=>other[column]));
+    const item={prompt:row[1], answer, audioText:answer};
+    const practice=/^[\p{L}\d\s,.'’!?-]+$/u.test(answer)
+      ? {...item,type:"bank",direction:`Build the answer in ${name}`,
+          distractors:[...new Set(candidates.flatMap(value=>value.replace(/[.!?]+$/g,"").split(/\s+/))
+            .filter(value=>/^[\p{L}-]+$/u.test(value)&&!words.some(word=>normalize(word)===normalize(value))))].slice(0,3)}
+      : {...item,type:"choice",direction:`Choose the answer in ${name}`,
+          options:shuffled([answer,...new Set(candidates.filter(value=>normalize(value)!==normalize(answer)))].slice(0,4))};
+    const english = /\s/.test(row[1]) && /^[\p{L}\d\s,.'’!?-]+$/u.test(row[1])
+      ? [{prompt:answer,answer:row[1],type:"bank",direction:"Build the English translation",audioText:answer,
+          distractors:[...new Set(lesson.rows.filter(other=>other!==row).flatMap(other=>other[1].replace(/[.!?]+$/g,"").split(/\s+/))
+            .filter(value=>/^[\p{L}-]+$/u.test(value)&&!row[1].split(/\s+/).some(word=>normalize(word)===normalize(value))))].slice(0,3)}] : [];
+    return [...english, practice, {...item,type:"typing",direction:`Type in ${name}`}];
+  });
+  const genders = lang === "hu" ? [] : lesson.rows.flatMap(row => window.PLC_NOUN_GENDERS[row[1]] ? nounsIn(row[column], lang).slice(0, 1).map(noun => ({...genderQuestion(noun, row[1]),explanation:window.PLC_GRAMMAR[lang].gender.note})) : []);
   const sentencePractice = lesson.rows.some(row => row[0] === "Drinks" && row[1] === "coffee")
     ? sentenceWorkshop(lang).questions : [];
-  return [...meanings, ...translations, ...shuffled(genders), ...sentencePractice];
+  const sentence=sentencePractice.length?null:relatedSentence(lesson,lang);
+  const related=sentence ? [
+    {prompt:sentence.target,answer:sentence.english,type:"bank",direction:"Build the English sentence",audioText:sentence.target,distractors:[],explanation:sentence.explanation},
+    {prompt:sentence.english,answer:sentence.target,type:"bank",direction:`Build the sentence in ${name}`,distractors:[],explanation:sentence.explanation},
+    {prompt:sentence.english,answer:sentence.target,type:"typing",direction:`Type the sentence in ${name}`,audioText:sentence.target,explanation:sentence.explanation}
+  ] : [];
+  return [...meanings, ...translations, ...shuffled(genders), ...wordFormQuestions(lesson,lang), ...sentencePractice, ...related];
 }
 
 /* ---------- Garden ---------- */

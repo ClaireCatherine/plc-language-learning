@@ -71,6 +71,7 @@
 <script src="vocabulary.js"></script>
 <script src="grammar.js"></script>
 <script src="audio-index.js"></script>
+<script src="audio-extra-index.js"></script>
 <script src="vocabulary-extra.js"></script>
 <script src="garden.js"></script>
 <script src="intermediate.js"></script>
@@ -216,7 +217,7 @@ function renderVocabularyList() {
   const targetColumn = {pl:2,hu:3,lt:4}[language];
   const matches = vocab.filter(entry => (category === "all" || entry[0] === category) &&
     (!query || normalize(entry[1]).includes(query) || normalize(entry[targetColumn]).includes(query)));
-  $("vocab-count").textContent = `${vocab.length} beginner words across ${new Set(vocab.map(entry=>entry[0])).size} topics · showing ${matches.length}`;
+  $("vocab-count").textContent = `${vocab.length} words and phrases across ${new Set(vocab.map(entry=>entry[0])).size} topics · showing ${matches.length}`;
   $("vocab-list").innerHTML = matches.map(entry=>`<div class="vocab-item"><div><strong>${escapeHTML(entry[targetColumn])}</strong><small>${escapeHTML(entry[1])}</small>${window.PLC_NOUN_GENDERS[entry[1]]?genderChips(entry[targetColumn]):""}</div><button class="audio" data-vocab-speech="${escapeHTML(entry[targetColumn])}" aria-label="Listen to ${escapeHTML(entry[targetColumn])}">▶</button></div>`).join("") || '<p class="notice">No words match that search. Try a different spelling or topic.</p>';
 }
 function renderHub() {
@@ -382,7 +383,9 @@ function openLesson(key, l) {
   lessonIndex=key;currentLesson=l;questionIndex=0;correct=0;firstTry=true;answered=false;studyIndex=0;
   const course=courses[language];
   lessonStudy=[...l.examples];
+  if(l.kind==="words")lessonStudy.push(...wordFormQuestions(l).map(item=>[item.answer,item.prompt]));
   if(l.kind==="words"&&l.rows.some(row=>row[0]==="Drinks"&&row[1]==="coffee"))lessonStudy.push(...sentenceWorkshop(language).examples);
+  else if(l.kind==="words"){const sentence=relatedSentence(l);if(sentence)lessonStudy.push([sentence.target,sentence.english]);}
   for(const [prompt,answer,type] of l.exercises){
     if(type!=="gender"&&!lessonStudy.some(([word])=>normalize(word)===normalize(answer)))lessonStudy.push([answer,prompt]);
   }
@@ -395,7 +398,7 @@ function openLesson(key, l) {
         {prompt,answer,type:"translation",direction:`Translate into ${course.name}`,audioText:answer},
         {prompt:answer,answer:prompt,type:"meaning",direction:"Translate into English",audioText:answer}
       ];
-      return [{prompt,answer,type:type||"translation",direction:`Type the correct ${course.name} form`,audioText:answer}];
+      return [{prompt,answer,type:type||"translation",direction:type==="form"?"Change the word form":`Type the correct ${course.name} form`,audioText:answer}];
     });
     if(language!=="hu"){
       const asked=new Set(activeLessonQuestions.filter(q=>q.type==="gender").flatMap(q=>nounsIn(q.prompt.replace(/[()?]/g," ")).map(noun=>noun.base)));
@@ -444,11 +447,11 @@ function playAudio(text,statusId) {
   const setStatus=message=>{if(status)status.textContent=message;};
   stopAudio();
   const playId=audioPlayId;
-  const clips=window.PLC_AUDIO_INDEX?.[language]||{};
-  const clip=clips[normalize(text)];
+  const key=normalize(text), base=window.PLC_AUDIO_INDEX?.[language]?.[key];
+  const clip=base||window.PLC_EXTRA_AUDIO_INDEX?.[language]?.[key];
   if(!clip){setStatus("No bundled clip was found for this phrase.");return;}
   const audio=$("pronunciation-audio");
-  const source=new URL(`audio/${language}.mp3?v=${window.PLC_AUDIO_VERSION}`,document.baseURI).href;
+  const source=new URL(`audio/${language}${base?"":"-extra"}.mp3?v=${base?window.PLC_AUDIO_VERSION:window.PLC_EXTRA_AUDIO_VERSION}`,document.baseURI).href;
   const start=()=>{
     if(playId!==audioPlayId)return;
     if(!Array.isArray(clip)||!Number.isFinite(clip[0])||!Number.isFinite(clip[1])){setStatus("This audio clip has an invalid time index.");return;}
@@ -476,21 +479,30 @@ function renderQuestion() {
   answered=false;firstTry=true;
   const item=activeLessonQuestions[questionIndex], prompt=item.prompt;
   const direction=item.type==="gender"?"Identify the grammatical gender":item.type==="case"?"Form the correct case form":item.type==="conjugation"?"Conjugate the verb":item.direction;
-  const targetAnswer=!["gender","meaning","picture","bank"].includes(item.type);
+  const targetAnswer=!["gender","meaning","picture","bank","choice"].includes(item.type);
   const matches=value=>(item.alternatives||[item.answer]).some(answer=>answerMatches(value,answer,item.prompt));
   const keys=targetAnswer?Array.from(course.keys):[];
-  const choiceMode=item.type==="picture"||item.type==="bank";
+  const choiceMode=item.type==="picture"||item.type==="bank"||item.type==="choice";
   const promptAudio=item.audioText && normalize(item.audioText)!==normalize(item.answer);
   practice.innerHTML=`<div class="practice-top"><h2>Practice</h2><span>${questionIndex+1} of ${activeLessonQuestions.length}</span></div><div class="bar" role="progressbar" aria-label="Lesson progress" aria-valuemin="0" aria-valuemax="${activeLessonQuestions.length}" aria-valuenow="${questionIndex}"><span style="width:${questionIndex/activeLessonQuestions.length*100}%"></span></div><div class="question-label">${escapeHTML(direction)}</div><div class="question-prompt"><p class="question">${escapeHTML(prompt)}</p>${promptAudio?'<button type="button" class="question-audio" id="lesson-prompt-audio" aria-label="Listen to pronunciation">▶ Listen</button>':""}</div><p class="audio-status" id="question-audio-status" aria-live="polite"></p><div class="question-note">${item.type==="picture"?"Choose one image.":item.type==="bank"?"Tap the words in order; tap a selected word to remove it.":item.type==="gender"?"Choose or type the grammatical gender.":item.type==="conjugation"?"Type the requested verb form. Check the person, tense, and (where relevant) gender.":item.type==="case"?"Type the requested form, including its case ending.":"Accents and vowel length matter. Capitalization and final punctuation don't."}</div><form id="answer-form"><label class="${item.type==="picture"?"hidden":"answer-label"}" for="answer">${item.type==="bank"?"Your sentence":"Your answer"}</label><input id="answer" class="answer ${item.type==="picture"?"hidden":""}" autocomplete="off" ${choiceMode?"readonly ":item.type==="gender"||item.type==="meaning"?'inputmode="none" ':""}placeholder="${choiceMode?"Tap an answer below...":item.type==="gender"?"Tap an answer below...":"Type your answer here..."}"><div id="lesson-bank"></div>${keys.length?`<div class="keys" aria-label="Special characters">${keys.map(k=>`<button type="button" data-key="${k}" aria-label="Insert ${k}">${k}</button>`).join("")}</div>`:""}<div class="actions"><button type="submit" class="primary" id="check">Check answer →</button><button type="button" class="secondary" id="reveal">Show answer</button><button type="button" class="secondary hidden" id="listen-answer">▶ Listen</button></div><p class="feedback" id="feedback" role="status" aria-live="polite"></p><div id="grammar-explanation"></div></form>`;
   const input=$("answer");
   if(item.type==="picture") renderPictureChoices($("lesson-bank"),input,item.options);
   else if(item.type==="bank") renderSentenceBank($("lesson-bank"),input,item);
+  else if(item.type==="choice") renderPhraseChoices($("lesson-bank"),input,item.options);
   else renderAnswerBank($("lesson-bank"),input,item.type,item.answer,activeLessonQuestions.filter(question=>question.type===item.type).map(question=>question.answer),questionIndex);
   practice.querySelectorAll("[data-key]").forEach(b=>b.onclick=()=>{const start=input.selectionStart,end=input.selectionEnd;input.setRangeText(b.dataset.key,start,end,"end");input.focus();});
   $("answer-form").onsubmit=e=>{e.preventDefault();if(answered){questionIndex++;renderQuestion();return;}if(!input.value.trim()){$("feedback").textContent="Type an answer first, or choose Show answer.";$("feedback").className="feedback bad";return;}if(matches(input.value)){if(firstTry)correct++;finishAnswer(true);}else{firstTry=false;$("feedback").textContent="Not quite yet — try again, or reveal the answer.";$("feedback").className="feedback bad";}};
   $("reveal").onclick=()=>{firstTry=false;finishAnswer(false);};
   $("listen-answer").onclick=()=>playAudio(item.audioText||item.answer,"question-audio-status");
   if(promptAudio)$("lesson-prompt-audio").onclick=()=>playAudio(item.audioText,"question-audio-status");
+}
+function renderPhraseChoices(container,input,options) {
+  container.innerHTML=`<div class="gender-options" aria-label="Answer choices">${options.map((option,i)=>`<button type="button" data-option="${i}" aria-pressed="false">${escapeHTML(option)}</button>`).join("")}</div>`;
+  container.querySelectorAll("[data-option]").forEach(button=>button.onclick=()=>{
+    if(input.disabled)return;
+    input.value=options[Number(button.dataset.option)];
+    container.querySelectorAll("[data-option]").forEach(choice=>choice.setAttribute("aria-pressed",String(choice===button)));
+  });
 }
 function renderPictureChoices(container,input,options) {
   container.innerHTML=`<div class="picture-grid" aria-label="Picture choices">${options.map(([name,picture])=>`<button type="button" class="picture-choice" aria-pressed="false" data-picture="${escapeHTML(name)}"><span aria-hidden="true">${picture}</span><strong>${escapeHTML(name)}</strong></button>`).join("")}</div>`;
@@ -518,7 +530,7 @@ function finishAnswer(isCorrect) {
   if(item.explanation)$("grammar-explanation").innerHTML=`<aside class="grammar-explanation"><strong>Why it works</strong><p>${escapeHTML(item.explanation)}</p></aside>`;
   $("reveal").classList.add("hidden");if(item.audioText)$("listen-answer").classList.remove("hidden");$("check").textContent=questionIndex===activeLessonQuestions.length-1?"Finish lesson →":"Next question →";$("check").focus();
 }
-function showHome(){stopAudio();if("speechSynthesis" in window)speechSynthesis.cancel();$("home").classList.remove("hidden");$("lesson-view").classList.add("hidden");$("hub-view").classList.add("hidden");$("vocab-list").replaceChildren();setActiveTool("home");renderHome();window.scrollTo(0,0);}
+function showHome(){stopAudio();if("speechSynthesis" in window)speechSynthesis.cancel();$("home").classList.remove("hidden");$("lesson-view").classList.add("hidden");$("hub-view").classList.add("hidden");$("vocab-list").replaceChildren();$("unit-jump").value="";setActiveTool("home");renderHome();window.scrollTo(0,0);}
 $("global-language").onchange=event=>setLanguage(event.target.value);
 $("back").onclick=showHome;$("hub-back").onclick=showHome;
 document.querySelectorAll("[data-nav]").forEach(button=>button.onclick=()=>button.dataset.nav==="home"?showHome():openHub(button.dataset.nav));

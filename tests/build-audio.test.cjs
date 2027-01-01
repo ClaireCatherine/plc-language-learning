@@ -17,6 +17,7 @@ test("builds sprites and an aligned index, without replacing them on synthesis f
     write("vocabulary.js", 'window.PLC_VOCABULARY = [["Food","water","woda","víz","vanduo"]];');
     write("vocabulary-extra.js", 'window.PLC_EXTRA_NOUNS = {pl:{},hu:{},lt:{}}; window.PLC_NOUN_FORMS = {pl:{},hu:{},lt:{}};');
     write("grammar.js", 'const guide = {gender:{examples:[]},cases:[],verbs:[],drills:[],lessons:[]}; window.PLC_GRAMMAR = {pl:guide,hu:guide,lt:guide};');
+    write("intermediate.js", 'window.PLC_VOCABULARY.push(["More","test","proba","proba","proba"]);');
     write("lesson-formats.js", 'function sentenceWorkshop() { return {examples:[["sample sentence","meaning"]],questions:[{audioText:"sample form"}]}; }');
     write("python", `#!/usr/bin/env node
 const fs = require("node:fs");
@@ -47,6 +48,7 @@ if (process.argv[2] !== "--version") require("node:fs").copyFileSync(process.arg
     assert.deepEqual(Array.from(context.window.PLC_AUDIO_INDEX.pl.woda), [0, 0.2]);
     assert.ok(context.window.PLC_AUDIO_INDEX.pl["sample sentence"]);
     assert.ok(context.window.PLC_AUDIO_INDEX.pl["sample form"]);
+    assert.ok(context.window.PLC_AUDIO_INDEX.pl.proba);
     assert.match(context.window.PLC_AUDIO_VERSION, /^[0-9a-f]{8}$/);
     for (const language of ["pl", "hu", "lt"]) assert.ok(fs.statSync(path.join(dir, "audio", `${language}.mp3`)).size > 0);
 
@@ -54,6 +56,18 @@ if (process.argv[2] !== "--version") require("node:fs").copyFileSync(process.arg
     const failed = run({ FAIL_SPEECH: "1" });
     assert.notEqual(failed.status, 0);
     assert.match(failed.stderr, /synthesis failed/);
+    assert.deepEqual(fs.readFileSync(path.join(dir, "audio-index.js")), before);
+    write("intermediate.js", 'window.PLC_VOCABULARY.push(["More","test","new pl","víz","new lt"]);');
+    const extra = spawnSync(process.execPath, [path.join(dir, "scripts/build-audio.mjs"), "--missing-only"], {
+      encoding: "utf8",
+      env: { ...process.env, PATH: `${dir}${path.delimiter}${process.env.PATH}`, PIPER_PYTHON: path.join(dir, "python"), PIPER_VOICES: dir, REGINUTE_DIR: dir }
+    });
+    assert.equal(extra.status, 0, extra.stderr);
+    vm.runInNewContext(fs.readFileSync(path.join(dir, "audio-extra-index.js"), "utf8"), context);
+    assert.ok(context.window.PLC_EXTRA_AUDIO_INDEX.pl["new pl"]);
+    assert.equal(context.window.PLC_EXTRA_AUDIO_INDEX.pl.woda, undefined);
+    assert.equal(Object.keys(context.window.PLC_EXTRA_AUDIO_INDEX.hu).length, 0);
+    assert.equal(fs.statSync(path.join(dir, "audio", "hu-extra.mp3")).size, 0);
     assert.deepEqual(fs.readFileSync(path.join(dir, "audio-index.js")), before);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });

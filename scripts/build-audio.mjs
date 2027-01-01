@@ -15,7 +15,10 @@ const context = { window: {} };
 vm.runInNewContext(fs.readFileSync(path.join(root, "vocabulary.js"), "utf8"), context);
 vm.runInNewContext(fs.readFileSync(path.join(root, "vocabulary-extra.js"), "utf8"), context);
 vm.runInNewContext(fs.readFileSync(path.join(root, "grammar.js"), "utf8"), context);
+vm.runInNewContext(fs.readFileSync(path.join(root, "intermediate.js"), "utf8"), context);
 vm.runInNewContext(fs.readFileSync(path.join(root, "lesson-formats.js"), "utf8"), context);
+const missingOnly = process.argv.includes("--missing-only");
+if (missingOnly) vm.runInNewContext(fs.readFileSync(path.join(root, "audio-index.js"), "utf8"), context);
 const courses = vm.runInNewContext(`(${courseMatch[1]})`);
 const languages = ["pl", "hu", "lt"];
 const audioIndex = {};
@@ -59,16 +62,16 @@ function collect(language, texts) {
   for (const [example] of guide.gender.examples) add(example);
   for (const row of guide.cases) add(language === "hu" ? row[3] : row[4]);
   for (const verb of guide.verbs) for (const [, form] of verb.rows) add(form);
-  for (const [, , answer, , audioText] of guide.drills) { add(answer); add(audioText); }
+  for (const [, , answer, type, audioText] of guide.drills) { if(type!=="gender")add(answer); add(audioText); }
   for (const lesson of guide.lessons) {
     for (const [example] of lesson.examples) add(example);
-    for (const [, answer] of lesson.exercises) add(answer);
+    for (const [, answer, type] of lesson.exercises) if(type!=="gender")add(answer);
   }
   const workshop = context.sentenceWorkshop(language);
   for (const [example] of workshop.examples) add(example);
   for (const question of workshop.questions) add(question.audioText);
 
-  for (const [key, text] of unique) texts.push([key, text]);
+  for (const [key, text] of unique) if(!missingOnly||!context.window.PLC_AUDIO_INDEX[language]?.[key])texts.push([key, text]);
 }
 
 function run(command, args, options = {}) {
@@ -109,6 +112,13 @@ try {
 for (const language of languages) {
   const phrases = [];
   collect(language, phrases);
+  if (!phrases.length) {
+    if (!missingOnly) throw new Error(`No audio clips for ${language}`);
+    audioIndex[language] = {};
+    fs.writeFileSync(path.join(temporaryDirectory, `${language}.mp3`), Buffer.alloc(0));
+    console.log(`${language}: no missing clips`);
+    continue;
+  }
   const segments = [];
   let format, offset = 0;
   const silenceFrames = 2205;
@@ -158,12 +168,12 @@ for (const language of languages) {
   console.log(`${language}: ${phrases.length} clips generated (${(fs.statSync(mp3Path).size / 1024).toFixed(0)} KB)`);
 }
 
-fs.writeFileSync(
-  path.join(temporaryDirectory, "audio-index.js"),
-  `window.PLC_AUDIO_VERSION = "${audioVersion.digest("hex").slice(0, 8)}";\nwindow.PLC_AUDIO_INDEX = ${JSON.stringify(audioIndex)};\n`
-);
-for (const language of languages) fs.copyFileSync(path.join(temporaryDirectory, `${language}.mp3`), path.join(audioDirectory, `${language}.mp3`));
-fs.copyFileSync(path.join(temporaryDirectory, "audio-index.js"), path.join(root, "audio-index.js"));
+const indexName=missingOnly?"audio-extra-index.js":"audio-index.js";
+const prefix=missingOnly?"PLC_EXTRA_AUDIO":"PLC_AUDIO";
+fs.writeFileSync(path.join(temporaryDirectory,indexName),
+  `window.${prefix}_VERSION = "${audioVersion.digest("hex").slice(0, 8)}";\nwindow.${prefix}_INDEX = ${JSON.stringify(audioIndex)};\n`);
+for (const language of languages) fs.copyFileSync(path.join(temporaryDirectory, `${language}.mp3`), path.join(audioDirectory, `${language}${missingOnly?"-extra":""}.mp3`));
+fs.copyFileSync(path.join(temporaryDirectory,indexName),path.join(root,indexName));
 } finally {
   fs.rmSync(temporaryDirectory, { recursive: true, force: true });
 }

@@ -1,10 +1,10 @@
 # PLC
 
-A language learning app for beginner Polish, Lithuanian, and Hungarian.
+A language learning app for Polish, Lithuanian, and Hungarian, with beginner and intermediate material.
 
 ## Start learning
 
-Open `index.html` in a modern browser. No build step or package installation is required. Pick a language from the menu in the top bar, and use the Learn, Practice, Grammar and Words tools beside it. The Learn roadmap teaches 1,289 words in small lessons alongside grammar lessons.
+Open `index.html` in a modern browser. No build step or package installation is required. Pick a language from the menu in the top bar, and use the Learn, Practice, Grammar and Words tools beside it. The Learn roadmap teaches more than 1,300 words and phrases in small lessons alongside grammar lessons, including intermediate topics.
 
 Every Polish and Lithuanian noun is labelled with its gender and quizzed on it. Hungarian has no grammatical gender.
 
@@ -16,13 +16,13 @@ Pronunciation uses bundled audio and does not require installing a language voic
 
 ## Lessons
 
-Lessons introduce examples before exercises, with four-picture choices for selected concrete vocabulary, word banks, and typing. The Drinks lesson includes a sentence sequence with picture selection, sentence building, typing, a grammar explanation, and changing a noun's form. Grammar lessons also explain their focus alongside answers. In the Practice Hub, vocabulary rounds introduce their words first, while focused grammar practice covers cases, gender and conjugation. The verb-table exercise lets learners fill in and check an entire model paradigm; it is available from the Practice and Grammar tabs. Polish and Lithuanian guides cover all seven grammatical cases; Hungarian focuses on common case suffixes grouped by meaning. Each language has 13 grammar lessons.
+Lessons introduce examples before exercises. Vocabulary lessons use picture choices for selected concrete words, word banks or choices, and typing throughout; related sentences and word forms are practiced where the course has matching examples. Sentence-building and form changes also appear in grammar lessons, with explanations alongside answers. Intermediate lessons include contrast, reasons, reported speech and conditionals. The Practice Hub offers focused vocabulary and grammar rounds, and a verb-table exercise. Polish and Lithuanian guides cover all seven grammatical cases; Hungarian focuses on common case suffixes grouped by meaning.
 
 The app bundles short, synthetic Polish, Hungarian, and Lithuanian pronunciation clips, so it does not depend on a voice being installed in your browser or phone. The clips were generated with [Piper](https://github.com/OHF-Voice/piper1-gpl); the voice is computer-generated, not a native-speaker recording.
 
-Grammar notes were checked against [PolskiCert's Polish grammar reference](https://polskicert.pl/en/gramatyka/), [Wspell's Lithuanian grammar guide](https://wspell.com/courses/lithuanian/grammar), and [Elon.io's Hungarian A1 learner path](https://elon.io/grammar/hungarian/learner-paths/a1). Examples in PLC are a compact beginner guide, not a complete grammar. Endings and usage vary by word, context, and exception; use the linked references or a teacher for a deeper explanation.
+The original grammar notes were checked against [PolskiCert's Polish grammar reference](https://polskicert.pl/en/gramatyka/), [Wspell's Lithuanian grammar guide](https://wspell.com/courses/lithuanian/grammar), and [Elon.io's Hungarian A1 learner path](https://elon.io/grammar/hungarian/learner-paths/a1). The expanding intermediate material has not been independently assessed against CEFR. PLC is not yet a complete B1–B2 course; endings and usage vary by word, context, and exception.
 
-Vocabulary lists are PLC's beginner practice prompts, not an exhaustive dictionary. Notes in parentheses are optional in answers, and supported subject pronouns can be included with verb forms. If you share your course PDFs, they can be used to tailor future lessons to the material you're studying.
+Vocabulary lists are practice prompts, not an exhaustive dictionary. Notes in parentheses are optional in answers, and supported subject pronouns can be included with verb forms. If you share your course PDFs, they can be used to tailor future lessons to the material you're studying.
 
 ## Akari Learn
 
@@ -47,7 +47,7 @@ The bundled clips are generated offline with [Piper](https://github.com/OHF-Voic
 PIPER_VOICES=/path/to/voices REGINUTE_DIR=/path/to/reginute node scripts/build-audio.mjs
 ```
 
-Set `PIPER_PYTHON` if Piper is installed in a virtual environment.
+Set `PIPER_PYTHON` if Piper is installed in a virtual environment. Add `--missing-only` to build the separate supplemental sprite for clips absent from the existing index; this keeps the original audio files unchanged.
 
 ### Voice credits and licensing
 

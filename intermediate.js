@@ -65,6 +65,23 @@ recently|ostatnio|nemrég|neseniai
 actually|właściwie|valójában|iš tikrųjų
 especially|szczególnie|különösen|ypač
 probably|prawdopodobnie|valószínűleg|tikriausiai`,
+"Evidence & arguments": `
+evidence|dowód|bizonyíték|įrodymas
+source|źródło|forrás|šaltinis
+research|badania|kutatás|tyrimas
+argument|argument|érv|argumentas
+conclusion|wniosek|következtetés|išvada
+reason|powód|ok|priežastis
+result|wynik|eredmény|rezultatas
+effect|skutek|hatás|poveikis
+challenge|wyzwanie|kihívás|iššūkis
+responsibility|odpowiedzialność|felelősség|atsakomybė
+to consider|rozważać|mérlegelni|svarstyti
+to require|wymagać|megkövetelni|reikalauti
+to achieve|osiągnąć|elérni|pasiekti
+to support|wspierać|támogatni|remti
+to explain|wyjaśniać|magyarázni|paaiškinti
+to suggest|proponować|javasolni|siūlyti`,
 "Intermediate sentences": `
 If it rains tomorrow, we will stay at home.|Jeśli jutro będzie padać, zostaniemy w domu.|Ha holnap esni fog, otthon maradunk.|Jei rytoj lis, liksime namie.
 I would travel more if I had more time. (man speaking)|Podróżowałbym więcej, gdybym miał więcej czasu.|Többet utaznék, ha több időm lenne.|Daugiau keliaučiau, jei turėčiau daugiau laiko.
@@ -149,4 +166,43 @@ lesson("lt","Used to","🕰️","Old habits",
 "kalbėdavau|I used to speak;skaitydavau|I used to read;eidavome|we used to go",
 "I used to speak.|kalbėdavau;You used to speak (singular).|kalbėdavai;We used to go.|eidavome;She used to read.|skaitydavo");
 table("lt","kalbėti","to speak · conditional","kalbėčiau,kalbėtum,kalbėtų,kalbėtume,kalbėtumėte,kalbėtų");
+
+lesson("pl","Contrast","🔀","Although and contrast",
+"Chociaż introduces a contrast: chociaż pada, idziemy means ‘although it is raining, we are going’. Polish adjectives can change for gender: zmęczony is masculine, zmęczona feminine.",
+"Chociaż pada, idziemy.|Although it is raining, we are going.;Chociaż jestem zmęczony, pracuję.|Although I am tired, I am working · man speaking",
+"Although it is raining, we are going.|chociaż pada, idziemy;Although I am tired, I am working (man speaking).|chociaż jestem zmęczony, pracuję;Change zmęczony to the feminine form.|zmęczona|form");
+lesson("pl","Reported speech","💬","Reporting what someone says",
+"Że introduces what someone says or thinks. Use a comma before że. Here zmęczona and zmęczony agree with the person described; mówię and mówimy are forms of mówić.",
+"Ona mówi, że jest zmęczona.|She says that she is tired.;On mówi, że jest zmęczony.|He says that he is tired.",
+"She says that she is tired.|ona mówi, że jest zmęczona;He says that he is tired.|on mówi, że jest zmęczony;Change mówić to the present we form.|mówimy|form");
+lesson("pl","Reasons","🧩","Giving a reason",
+"Ponieważ and bo can introduce a reason. The reason can come before or after the main clause, with a comma between them. Zostaję is the I form of zostawać.",
+"Ponieważ pada, zostaję w domu.|Because it is raining, I am staying at home.;Zostaję w domu, bo pada.|I am staying at home because it is raining.",
+"Because it is raining, I am staying at home.|ponieważ pada, zostaję w domu;I am staying at home because it is raining.|zostaję w domu, bo pada;Change zostawać to the present I form.|zostaję|form");
+
+lesson("hu","Contrast","🔀","Although and contrast",
+"Bár introduces a contrast. Hungarian adjectives do not change for grammatical gender. Here dolgozom is an I form of dolgozik, ‘to work’.",
+"Bár esik az eső, sétálunk.|Although it is raining, we are walking.;Bár fáradt vagyok, dolgozom.|Although I am tired, I am working.",
+"Although it is raining, we are walking.|bár esik az eső, sétálunk;Although I am tired, I am working.|bár fáradt vagyok, dolgozom;Change dolgozik to the present I form.|dolgozom|form");
+lesson("hu","Reported speech","💬","Reporting what someone says",
+"Hogy introduces what someone says or thinks. Azt mondja uses the definite verb form; azt mondom is its I form. Hungarian does not distinguish ‘he’ and ‘she’ in the verb.",
+"Azt mondja, hogy fáradt.|They say that they are tired · one person.;Azt mondom, hogy fáradt vagyok.|I say that I am tired.",
+"They say that they are tired (one person).|azt mondja, hogy fáradt;I say that I am tired.|azt mondom, hogy fáradt vagyok;Change mondani to the definite present I form.|mondom|form");
+lesson("hu","Reasons","🧩","Giving a reason",
+"Mivel and mert introduce reasons. Mivel can start the reason; mert often follows the main clause. Maradok is the I form of maradni, ‘to stay’.",
+"Mivel esik az eső, otthon maradok.|Because it is raining, I am staying at home.;Azért maradok otthon, mert esik az eső.|I am staying at home because it is raining.",
+"Because it is raining, I am staying at home.|mivel esik az eső, otthon maradok;I am staying at home because it is raining.|azért maradok otthon, mert esik az eső;Change maradni to the present I form.|maradok|form");
+
+lesson("lt","Contrast","🔀","Although and contrast",
+"Nors introduces a contrast. Pavargęs describes a masculine subject and pavargusi a feminine one. Dirbu is the I form of dirbti, ‘to work’.",
+"Nors lyja, einame.|Although it is raining, we are going.;Nors esu pavargęs, dirbu.|Although I am tired, I am working · man speaking",
+"Although it is raining, we are going.|nors lyja, einame;Although I am tired, I am working (man speaking).|nors esu pavargęs, dirbu;Change pavargęs to the feminine form.|pavargusi|form");
+lesson("lt","Reported speech","💬","Reporting what someone says",
+"Kad introduces what someone says or thinks. Use a comma before kad. Pavargusi and pavargęs agree with the person described; sakau is the I form of sakyti.",
+"Ji sako, kad yra pavargusi.|She says that she is tired.;Jis sako, kad yra pavargęs.|He says that he is tired.",
+"She says that she is tired.|ji sako, kad yra pavargusi;He says that he is tired.|jis sako, kad yra pavargęs;Change sakyti to the present I form.|sakau|form");
+lesson("lt","Reasons","🧩","Giving a reason",
+"Kadangi and nes introduce reasons. Kadangi can start the reason; nes often follows the main clause. Lieku is the I form of likti, ‘to stay’.",
+"Kadangi lyja, lieku namie.|Because it is raining, I am staying at home.;Lieku namie, nes lyja.|I am staying at home because it is raining.",
+"Because it is raining, I am staying at home.|kadangi lyja, lieku namie;I am staying at home because it is raining.|lieku namie, nes lyja;Change likti to the present I form.|lieku|form");
 })();

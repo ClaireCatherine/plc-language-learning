@@ -3,7 +3,18 @@ window.PLC_PICTURES = {
   bread:"🍞", cheese:"🧀", egg:"🥚", apple:"🍎", potato:"🥔", soup:"🍲",
   meat:"🥩", fish:"🐟", rice:"🍚", water:"💧", coffee:"☕", tea:"🫖",
   milk:"🥛", juice:"🧃", beer:"🍺", wine:"🍷", bed:"🛏️",
-  door:"🚪", key:"🔑", bus:"🚌", train:"🚆", car:"🚗", sun:"☀️", rain:"🌧️"
+  door:"🚪", key:"🔑", bus:"🚌", train:"🚆", car:"🚗", sun:"☀️", rain:"🌧️",
+  horse:"🐴", cow:"🐮", pig:"🐷", sheep:"🐑", goat:"🐐", rabbit:"🐰",
+  mouse:"🐭", bear:"🐻", wolf:"🐺", fox:"🦊", butterfly:"🦋", bee:"🐝",
+  ant:"🐜", duck:"🦆", frog:"🐸", spider:"🕷️", snake:"🐍", dog:"🐶",
+  cat:"🐱", bird:"🐦", owl:"🦉", penguin:"🐧", lion:"🦁", tiger:"🐯",
+  elephant:"🐘", giraffe:"🦒", grapes:"🍇", watermelon:"🍉", pineapple:"🍍",
+  coconut:"🥥", pumpkin:"🎃", eggplant:"🍆", mushroom:"🍄", cherry:"🍒",
+  peach:"🍑", shirt:"👔", trousers:"👖", shoe:"👟", dress:"👗",
+  socks:"🧦", umbrella:"☂️", scarf:"🧣", glove:"🧤", tie:"👔", backpack:"🎒",
+  chair:"🪑", window:"🪟", lamp:"💡", shower:"🚿", soap:"🧼", spoon:"🥄",
+  fork:"🍴", knife:"🔪", cup:"🥤", snow:"❄️", wind:"💨", cloud:"☁️",
+  rainbow:"🌈", lightning:"⚡", bottle:"🍾", baby:"👶"
 };
 window.PLC_SENTENCE_WORKSHOPS = {
   pl: {

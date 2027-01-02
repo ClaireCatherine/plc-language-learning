@@ -75,7 +75,7 @@
         art += [0, 1, 2, 3].map(i => `<ellipse cx="${68 + i * 27}" cy="${206 - (i % 2) * 3}" rx="7" ry="3" fill="#b09a72"/>`).join("");
       }
     }
-    const pot = `<ellipse cx="110" cy="182" rx="42" ry="8" fill="#6e4c3b"/><path d="M62 180h96l-13 36q-2 6-9 6H84q-7 0-9-6z" fill="#e7926b"/><rect x="58" y="176" width="104" height="11" rx="5" fill="#f2a981"/><circle cx="96" cy="202" r="3" fill="#4a302a"/><circle cx="124" cy="202" r="3" fill="#4a302a"/><path d="${dead ? "M103 212q7-6 14 0" : "M103 207q7 7 14 0"}" stroke="#4a302a" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle cx="87" cy="209" r="4" fill="#ff8d8d" opacity=".55"/><circle cx="133" cy="209" r="4" fill="#ff8d8d" opacity=".55"/>`;
+    const pot = `<ellipse cx="110" cy="182" rx="42" ry="8" fill="#6e4c3b"/><path d="M62 180h96l-13 36q-2 6-9 6H84q-7 0-9-6z" fill="#e7926b"/><rect x="58" y="176" width="104" height="11" rx="5" fill="#f2a981"/><circle cx="96" cy="202" r="3" fill="#4a302a"/><circle cx="124" cy="202" r="3" fill="#4a302a"/><path d="${dead ? "M103 212q7-6 14 0" : "M103 207q7 7 14 0"}" stroke="#4a302a" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle cx="87" cy="209" r="4" fill="#ff8d8d" opacity=".55"/><circle cx="133" cy="209" r="4" fill="#ff8d8d" opacity=".55"/><text x="110" y="190" font-size="20" text-anchor="middle" dominant-baseline="central">🎀</text>`;
     const label = dead ? "A wilted tree in a pot" : `${stageName(days)} of a ${colors.name}, day ${days} of ${MAX_DAYS}`;
     return `<svg class="tree-art" viewBox="0 0 220 228" role="img" aria-label="${label}">${days <= 2 ? pot + art : art + pot}</svg>`;
   }
